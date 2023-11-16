@@ -87,7 +87,6 @@ public class MusicianRoute extends RouteBuilder {
 
         from("spring-rabbitmq:cheese?queues=camelbee-northbound-queue&routingKey=musicians")
                 .routeId("rabbitmqListenerRoute")
-
                 .to(MUSICIAN_PROCESSOR_ROUTE);
 
         from(MUSICIAN_PROCESSOR_ROUTE).routeId("musicianProcessorRoute")

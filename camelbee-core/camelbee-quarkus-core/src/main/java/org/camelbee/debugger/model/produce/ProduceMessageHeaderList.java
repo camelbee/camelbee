@@ -22,7 +22,7 @@ import java.util.List;
 @RegisterForReflection
 public class ProduceMessageHeaderList {
 
-    private final List<ProduceMessageHeader> headers;
+    private List<ProduceMessageHeader> headers;
 
     public ProduceMessageHeaderList(List<ProduceMessageHeader> headers) {
         this.headers = headers;
