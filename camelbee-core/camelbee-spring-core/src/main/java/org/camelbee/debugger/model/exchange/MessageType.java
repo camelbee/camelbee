@@ -16,5 +16,5 @@
 package org.camelbee.debugger.model.exchange;
 
 public enum MessageType {
-    REQUEST, RESPONSE;
+    REQUEST, RESPONSE, ERROR_RESPONSE;
 }
