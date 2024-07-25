@@ -16,8 +16,9 @@
 
 package org.camelbee.utils;
 
+import static org.camelbee.constants.CamelBeeConstants.CAMEL_FAILED_EVENT_IDENTITIY_HASHCODE;
+
 import org.apache.camel.Exchange;
-import org.camelbee.constants.CamelBeeConstants;
 
 /**
  * TracerUtils.
@@ -58,16 +59,15 @@ public class TracerUtils {
     if (cause != null) {
 
       /*
-      check if this is the first time we are logging this error
+      check if this is the first time we are tracing this error
       */
       Integer eventIdentityHashCode = System.identityHashCode(cause);
 
       Object previousEventIdentityHashCode = exchange
-          .getProperty(CamelBeeConstants.CAMEL_FAILED_EVENT_IDENTITIY_HASHCODE);
+          .getProperty(CAMEL_FAILED_EVENT_IDENTITIY_HASHCODE);
 
       if (!eventIdentityHashCode.equals(previousEventIdentityHashCode)) {
-        //first time
-        exchange.setProperty(CamelBeeConstants.CAMEL_FAILED_EVENT_IDENTITIY_HASHCODE, eventIdentityHashCode);
+        exchange.setProperty(CAMEL_FAILED_EVENT_IDENTITIY_HASHCODE, eventIdentityHashCode);
 
         errorMessage = cause.getLocalizedMessage();
       }

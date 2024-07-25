@@ -16,6 +16,10 @@
 
 package org.camelbee.tracers;
 
+import static org.camelbee.constants.CamelBeeConstants.CAMELBEE_PRODUCED_EXCHANGE;
+import static org.camelbee.constants.CamelBeeConstants.CURRENT_ROUTE_NAME;
+import static org.camelbee.constants.CamelBeeConstants.CURRENT_ROUTE_TRACE_STACK;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -23,8 +27,6 @@ import java.util.Optional;
 import org.apache.camel.Exchange;
 import org.apache.camel.spi.CamelEvent.ExchangeSendingEvent;
 import org.apache.camel.support.DefaultExchange;
-import org.apache.camel.support.ExtendedExchangeExtension;
-import org.camelbee.constants.CamelBeeConstants;
 import org.camelbee.debugger.model.exchange.Message;
 import org.camelbee.debugger.model.exchange.MessageEventType;
 import org.camelbee.debugger.model.exchange.MessageType;
@@ -37,8 +39,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Responsible for tracing Send Direct Requests triggered by the endpoint interceptor configured in the route configuration {@see
- * CamelBeeRouteConfigurer.configure}.
+ * Responsible for tracing ExchangeSendingEventTracer.
  */
 @Component
 public class ExchangeSendingEventTracer {
@@ -71,17 +72,17 @@ public class ExchangeSendingEventTracer {
      endpoint called from ProducerController is also intercepted here
      which we should not put into the messages
      */
-    if (exchange.getProperty(CamelBeeConstants.CAMEL_PRODUCED_EXCHANGE) != null) {
+    if (exchange.getProperty(CAMELBEE_PRODUCED_EXCHANGE) != null) {
       return;
     }
 
-    String endpointUri = event.getEndpoint().getEndpointUri();
-
     try {
 
-      String requestBody = ExchangeUtils.readBodyAsString(exchange);
+      final String endpointUri = event.getEndpoint().getEndpointUri();
+      final String requestBody = ExchangeUtils.readBodyAsString(exchange);
+      final var requestHeaders = ExchangeUtils.getHeaders(exchange);
 
-      addMessage(exchange, endpointUri, requestBody);
+      addSendingMessage(exchange, endpointUri, requestBody, requestHeaders);
 
     } catch (Exception e) {
       LOGGER.error("Could not trace ExchangeSendingEvent Exchange: {} with exception: {}", exchange, e);
@@ -89,13 +90,13 @@ public class ExchangeSendingEventTracer {
 
   }
 
-  private void addMessage(Exchange exchange, String endpointUri, String requestBody) {
+  private void addSendingMessage(Exchange exchange, String endpointUri, String requestBody, String requestHeaders) {
 
-    final String endpointId = ((ExtendedExchangeExtension) ((DefaultExchange) exchange).getExchangeExtension()).getHistoryNodeId();
+    final String endpointId = ((DefaultExchange) exchange).getExchangeExtension().getHistoryNodeId();
 
     String currentRoute = endpointUri;
 
-    Deque<String> routeStack = (Deque<String>) exchange.getProperty(CamelBeeConstants.CURRENT_ROUTE_TRACE_STACK);
+    Deque<String> routeStack = (Deque<String>) exchange.getProperty(CURRENT_ROUTE_TRACE_STACK);
 
     /*
      if null then in the initial ExchangeCreatedEvent the exchange.getFromRouteId() was null
@@ -107,15 +108,13 @@ public class ExchangeSendingEventTracer {
 
     Deque<String> clonedRouteStack = new ArrayDeque<>(routeStack);
 
-    final String currentRouteProperty = (String) exchange.getProperty(CamelBeeConstants.CURRENT_ROUTE_NAME);
+    final String currentRouteProperty = (String) exchange.getProperty(CURRENT_ROUTE_NAME);
 
     clonedRouteStack.push(currentRoute);
 
-    exchange.setProperty(CamelBeeConstants.CURRENT_ROUTE_TRACE_STACK, clonedRouteStack);
+    exchange.setProperty(CURRENT_ROUTE_TRACE_STACK, clonedRouteStack);
 
-    exchange.setProperty(CamelBeeConstants.CURRENT_ROUTE_NAME, currentRoute);
-
-    final var requestHeaders = ExchangeUtils.getHeaders(exchange);
+    exchange.setProperty(CURRENT_ROUTE_NAME, currentRoute);
 
     messageService.addMessage(new Message(exchange.getExchangeId(), MessageEventType.SENDING, requestBody, requestHeaders, currentRouteProperty,
         currentRoute, endpointId, MessageType.REQUEST, null));
@@ -132,12 +131,16 @@ public class ExchangeSendingEventTracer {
     /*
      set CURRENT_ROUTE_NAME property which was not set in the ExchangeCreatedEvent
      */
-    exchange.setProperty(CamelBeeConstants.CURRENT_ROUTE_NAME, actualCurrentRoute);
+    exchange.setProperty(CURRENT_ROUTE_NAME, actualCurrentRoute);
 
     /*
-     for only one time fix the empty routeId of the previous message created in the ExchangeCreatedEvent
+     for only one time fix the empty routeId of the
+     previous message created in the ExchangeCreatedEvent
      */
-    messageService.getMessageList().stream().filter(p -> p.getExchangeId().equals(exchange.getExchangeId())).forEach(q -> q.setRouteId(actualCurrentRoute));
+    messageService.getMessageList()
+        .stream()
+        .filter(p -> p.getExchangeId().equals(exchange.getExchangeId()))
+        .forEach(q -> q.setRouteId(actualCurrentRoute));
 
     return routeStack;
   }
@@ -146,13 +149,14 @@ public class ExchangeSendingEventTracer {
 
     List<CamelRoute> routes = routeContextService.getCamelRoutes();
 
-    Optional<CamelRoute> routeOptional = routes.stream().filter(p -> p.getOutputs().stream().anyMatch(q -> q.getId().equals(endpointId))).findFirst();
+    Optional<CamelRoute> routeOptional = routes.stream()
+        .filter(p -> p.getOutputs().stream().anyMatch(q -> q.getId().equals(endpointId)))
+        .findFirst();
 
     /*
     there is no way to have an empty optional because
     the endpointId should be output of one of the routes
      */
-
     if (routeOptional.isPresent()) {
       return routeOptional.get().getId();
     }

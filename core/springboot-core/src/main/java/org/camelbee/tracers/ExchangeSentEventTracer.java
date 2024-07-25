@@ -16,13 +16,15 @@
 
 package org.camelbee.tracers;
 
+import static org.camelbee.constants.CamelBeeConstants.CAMELBEE_PRODUCED_EXCHANGE;
+import static org.camelbee.constants.CamelBeeConstants.CURRENT_ROUTE_NAME;
+import static org.camelbee.constants.CamelBeeConstants.CURRENT_ROUTE_TRACE_STACK;
+
 import java.util.ArrayDeque;
 import java.util.Deque;
 import org.apache.camel.Exchange;
 import org.apache.camel.spi.CamelEvent.ExchangeSentEvent;
 import org.apache.camel.support.DefaultExchange;
-import org.apache.camel.support.ExtendedExchangeExtension;
-import org.camelbee.constants.CamelBeeConstants;
 import org.camelbee.debugger.model.exchange.Message;
 import org.camelbee.debugger.model.exchange.MessageEventType;
 import org.camelbee.debugger.model.exchange.MessageType;
@@ -34,7 +36,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Responsible for tracing Send To Responses via logger beans.
+ * Responsible for tracing ExchangeSentEventTracer.
  */
 @Component
 public class ExchangeSentEventTracer {
@@ -61,54 +63,58 @@ public class ExchangeSentEventTracer {
     Exchange exchange = event.getExchange();
 
     try {
-
       /*
         endpoint called from ProducerController is also intercepted here
         which we should not put into the messages
       */
-      if (exchange.getProperty(CamelBeeConstants.CAMEL_PRODUCED_EXCHANGE) != null) {
+      if (exchange.getProperty(CAMELBEE_PRODUCED_EXCHANGE) != null) {
         return;
       }
 
-      Deque<String> routeStack = (Deque<String>) exchange.getProperty(CamelBeeConstants.CURRENT_ROUTE_TRACE_STACK);
-      Deque<String> clonedRouteStack = new ArrayDeque<>(routeStack);
-
-      final String currentRoute = clonedRouteStack.pop();
-      final String callerRoute = clonedRouteStack.peek();
-
-      exchange.setProperty(CamelBeeConstants.CURRENT_ROUTE_TRACE_STACK, clonedRouteStack);
-
-      /*
-       set the previous route (callerRoute) as the current route
-       which would be used in SendToRequestTracers
-       */
-      exchange.setProperty(CamelBeeConstants.CURRENT_ROUTE_NAME, callerRoute);
-
+      final String responseSentBody = ExchangeUtils.readBodyAsString(exchange);
       final var requestHeaders = ExchangeUtils.getHeaders(exchange);
 
-      MessageType messageType = MessageType.RESPONSE;
-
-      String errorMessage = TracerUtils.handleError(exchange);
-
-      if (errorMessage != null) {
-        messageType = MessageType.ERROR_RESPONSE;
-      }
-
-      String responseCompletedBody = ""; // ExchangeUtils.readBodyAsString(exchange);
-
-      /*
-        if this ExchangeSentEvent is triggered after another ExchangeSentEvent
-        then endpointId will be null, Camel does not keep track of nested getHistoryNodeId
-        that's why we need the stack
-       */
-      final String endpointId = ((ExtendedExchangeExtension) ((DefaultExchange) exchange).getExchangeExtension()).getHistoryNodeId();
-
-      messageService.addMessage(new Message(exchange.getExchangeId(), MessageEventType.SENT, responseCompletedBody, requestHeaders, callerRoute,
-          currentRoute, endpointId, messageType, errorMessage));
+      addSentMessage(exchange, responseSentBody, requestHeaders);
 
     } catch (Exception e) {
-      LOGGER.error("Could not trace Send To Response Exchange: {} with exception: {}", exchange, e);
+      LOGGER.error("Could not trace ExchangeSentEvent: {} with exception: {}", exchange, e);
     }
 
   }
+
+  private void addSentMessage(Exchange exchange, String responseSentBody, String requestHeaders) {
+
+    Deque<String> routeStack = (Deque<String>) exchange.getProperty(CURRENT_ROUTE_TRACE_STACK);
+    Deque<String> clonedRouteStack = new ArrayDeque<>(routeStack);
+
+    final String currentRoute = clonedRouteStack.pop();
+    final String callerRoute = clonedRouteStack.peek();
+
+    exchange.setProperty(CURRENT_ROUTE_TRACE_STACK, clonedRouteStack);
+
+    /*
+     set the previous route (callerRoute) as the current route
+     which would be used in SendToRequestTracers
+     */
+    exchange.setProperty(CURRENT_ROUTE_NAME, callerRoute);
+
+    MessageType messageType = MessageType.RESPONSE;
+
+    String errorMessage = TracerUtils.handleError(exchange);
+
+    if (errorMessage != null) {
+      messageType = MessageType.ERROR_RESPONSE;
+    }
+
+    /*
+      if this ExchangeSentEvent is triggered after another ExchangeSentEvent
+      then endpointId will be null, Camel does not keep track of nested getHistoryNodeId
+      that's why we need the stack
+     */
+    final String endpointId = ((DefaultExchange) exchange).getExchangeExtension().getHistoryNodeId();
+
+    messageService.addMessage(new Message(exchange.getExchangeId(), MessageEventType.SENT, responseSentBody, requestHeaders, callerRoute,
+        currentRoute, endpointId, messageType, errorMessage));
+  }
+
 }

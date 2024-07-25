@@ -5,6 +5,7 @@ import org.apache.camel.impl.event.ExchangeCreatedEvent;
 import org.apache.camel.impl.event.ExchangeSendingEvent;
 import org.apache.camel.impl.event.ExchangeSentEvent;
 import org.apache.camel.spi.CamelEvent;
+import org.apache.camel.spi.CamelEvent.ExchangeCompletedEvent;
 import org.apache.camel.support.EventNotifierSupport;
 import org.camelbee.tracers.TracerService;
 import org.slf4j.Logger;
@@ -41,6 +42,9 @@ public class CamelBeeEventNotifier extends EventNotifierSupport {
         break;
       case ExchangeSentEvent exchangeSentEvent:
         tracerService.traceExchangeSentEvent(exchangeSentEvent);
+        break;
+      case ExchangeCompletedEvent exchangeCompletedEvent:
+        tracerService.traceExchangeCompletedEvent(exchangeCompletedEvent);
         break;
       default:
         LOGGER.trace("Event type not traced: {}", event.getClass().getName());
