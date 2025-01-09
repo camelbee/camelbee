@@ -8,6 +8,7 @@ import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.proc.ConfigurableJWTProcessor;
 import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import io.quarkus.arc.properties.IfBuildProperty;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.camel.builder.RouteBuilder;
 import org.camelbee.security.routes.exception.InvalidRequestException;
@@ -19,6 +20,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * It performs various validation steps including signature verification, issuer and audience validation.
  */
 @ApplicationScoped
+@IfBuildProperty(name = "camelbee.security.enabled", stringValue = "true")
 public class JwtValidationRoute extends RouteBuilder {
 
   @ConfigProperty(name = "camelbee.security.issuer", defaultValue = "test-issuer")
