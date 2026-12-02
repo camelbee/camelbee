@@ -25,7 +25,7 @@
         <jakarta-inject.version>2.0.1.MR</jakarta-inject.version>
         <cxf-rt-transports-http-jetty.version>4.2.4</cxf-rt-transports-http-jetty.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
-        <rest-assured.version>6.3.0</rest-assured.version>
+        <rest-assured.version>7.0.0</rest-assured.version>
         <!-- Used by generated microservices (declared conditionally in the archetype):
              spring-ai (MCP), Apicurio serdes (Kafka schema registry), and langchain4j
              (LANGCHAIN4JAGENT / LANGCHAIN4JEMBEDDING backends). -->
@@ -35,12 +35,11 @@
              MistralAiChatModel$Builder etc.) for base URLs, endpoint paths, auth headers, and
              response shapes — don't bump without re-verifying provider wiring in the archetype.
 
-             Kept equal to the Quarkus side's langchain4j.version (dependencies/quarkus/pom.xml) even
-             though camel-spring-boot-bom does not itself pin dev.langchain4j:langchain4j-core (so this
-             property alone decides every dev.langchain4j:* version here, unlike Quarkus where it has
-             to match quarkus-camel-bom's langchain4j-core pin) — see the Quarkus property's comment for
-             the version-skew failure mode this avoids on that side. -->
-        <langchain4j.version>1.24.0</langchain4j.version>
+             Independent of the Quarkus side's langchain4j.version (dependencies/quarkus/pom.xml), which
+             must equal quarkus-camel-bom's langchain4j-core pin and is capped by Renovate accordingly.
+             camel-spring-boot-bom does not pin dev.langchain4j:langchain4j-core, so this property alone
+             decides every dev.langchain4j:* version here and is free to run ahead of Quarkus. -->
+        <langchain4j.version>1.24.1</langchain4j.version>
         <!-- Must match ${avro-maven-plugin.version} in the parent pom: the generated Avro record
              classes call runtime API from the codegen version. apicurio-registry-serdes-avro-serde
              pulls an older avro transitively, which would otherwise win mediation. Bump both together.
