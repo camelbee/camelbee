@@ -67,7 +67,7 @@ quarkus:
 >
 > | Starter | Pins |
 > |---|---|
-> | `camelbee-quarkus-starter` | Quarkus 3.40.1.2 · Camel 4.22.1 (the platform decides the Camel version) |
+> | `camelbee-quarkus-starter` | Quarkus 3.40.2 · Camel 4.22.2 (the platform decides the Camel version) |
 >
 > That is the trade-off against [Option 1](#option-1-add-the-core-library-as-a-dependency-recommended): the starter decides your framework versions, so
 > your stack moves when CamelBee releases. If you need to stay on your own versions, use the core as

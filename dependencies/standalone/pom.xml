@@ -34,7 +34,7 @@
              quarkus.platform.version), so every runtime and every CamelBee release run one Camel.
              Don't bump it on its own; move it together with quarkus.platform.version. See the
              "Camel (held to the Quarkus platform's Camel)" rule in renovate.json. -->
-        <camel.version>4.22.1</camel.version>
+        <camel.version>4.22.2</camel.version>
         <jackson-jsr310.version>2.22.3</jackson-jsr310.version>
         <micrometer.version>1.17.3</micrometer.version>
         <rest-assured.version>7.0.0</rest-assured.version>
