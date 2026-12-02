@@ -21,7 +21,7 @@
              quarkus.platform.version), so every runtime and every CamelBee release run one Camel.
              Don't bump it on its own; move it together with quarkus.platform.version. See the
              "Camel (held to the Quarkus platform's Camel)" rule in renovate.json. -->
-        <camel-spring-boot-bom.version>4.22.1</camel-spring-boot-bom.version>
+        <camel-spring-boot-bom.version>4.22.2</camel-spring-boot-bom.version>
         <jakarta-inject.version>2.0.1.MR</jakarta-inject.version>
         <cxf-rt-transports-http-jetty.version>4.2.4</cxf-rt-transports-http-jetty.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
