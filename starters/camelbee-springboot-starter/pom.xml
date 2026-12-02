@@ -119,6 +119,14 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- REST Assured 7 made the path engines optional: without this, Response.jsonPath() /
+             .path() fail to compile ("cannot access io.restassured.path.json.JsonPath").
+             Generated projects' test clients rely on JSON paths. Version from rest-assured-bom. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
