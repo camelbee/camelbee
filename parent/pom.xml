@@ -51,10 +51,15 @@
         <checkstyle.version>14.5.0</checkstyle.version>
         <commons-io.version>2.22.0</commons-io.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
-        <cxf-core.version>4.2.4</cxf-core.version>
-        <cxf-codegen-plugin.version>4.0.5</cxf-codegen-plugin.version>
-        <cxf-xjc-plugin.version>4.0.2</cxf-xjc-plugin.version>
-        <cxf-xjc-dv.version>4.0.2</cxf-xjc-dv.version>
+        <!-- CXF code generation for generated microservices (the archetype's pom.xml / pom-quarkus.xml
+             reference these properties; nothing in this repo runs the plugins). They are declared under
+             pluginManagement / dependencyManagement below only so Renovate can see and bump them.
+             cxf-codegen-plugin follows the CXF runtime (4.2.4: quarkus-cxf on the Quarkus platform);
+             cxf-xjc-plugin, cxf-xjc-dv, cxf-xjc-ts and cxf-xjc-runtime are one CXF xjc-utils release
+             and must stay on the same version. -->
+        <cxf-codegen-plugin.version>4.2.4</cxf-codegen-plugin.version>
+        <cxf-xjc-plugin.version>4.2.1</cxf-xjc-plugin.version>
+        <cxf-xjc-dv.version>4.2.1</cxf-xjc-dv.version>
         <dependency-lock-maven-plugin.version>1.0.2</dependency-lock-maven-plugin.version>
         <formatter-maven-plugin.version>2.29.0</formatter-maven-plugin.version>
         <impsort-maven-plugin.version>1.13.0</impsort-maven-plugin.version>
@@ -193,6 +198,14 @@
                 <version>${cxf-xjc-ts.version}</version>
             </dependency>
 
+            <!-- Used as an xjc extension string by the archetype's cxf-xjc-plugin config; managed here
+                 only so Renovate tracks cxf-xjc-dv.version. -->
+            <dependency>
+                <groupId>org.apache.cxf.xjcplugins</groupId>
+                <artifactId>cxf-xjc-dv</artifactId>
+                <version>${cxf-xjc-dv.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.sun.xml.messaging.saaj</groupId>
                 <artifactId>saaj-impl</artifactId>
@@ -252,11 +265,6 @@
 
     <dependencies>
         <dependency>
-            <groupId>org.apache.cxf</groupId>
-            <artifactId>cxf-core</artifactId>
-            <version>${cxf-core.version}</version>
-        </dependency>
-        <dependency>
             <groupId>com.github.spotbugs</groupId>
             <artifactId>spotbugs-annotations</artifactId>
             <version>${spotbugs-annotations.version}</version>
@@ -305,6 +313,22 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Not used in this repo: the archetype's generated microservices run these (SOAP
+                     wsdl2java, XML xsdtojava). Managed here so Renovate sees the version properties. -->
+                <plugin>
+                    <groupId>org.apache.cxf</groupId>
+                    <artifactId>cxf-codegen-plugin</artifactId>
+                    <version>${cxf-codegen-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.cxf</groupId>
+                    <artifactId>cxf-xjc-plugin</artifactId>
+                    <version>${cxf-xjc-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
