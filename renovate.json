@@ -101,6 +101,15 @@
       "allowedVersions": "<=1.19.7"
     },
     {
+      "description": "cxf-xjc-plugin, cxf-xjc-dv, cxf-xjc-ts and cxf-xjc-runtime are released together as Apache CXF xjc-utils and must stay on one version (generated microservices run the plugin with the dv/ts extensions and the runtime on the classpath). Separate PRs for them conflicted on adjacent lines in parent/pom.xml (2026-12-03), so they are grouped. cxf-codegen-plugin is not in this group: it follows the CXF runtime (cxf-core) release line instead.",
+      "groupName": "CXF xjc-utils (plugin + extensions + runtime)",
+      "matchPackageNames": [
+        "org.apache.cxf:cxf-xjc-plugin",
+        "org.apache.cxf.xjcplugins:**",
+        "org.apache.cxf.xjc-utils:**"
+      ]
+    },
+    {
       "description": "kotlin-reflect (pinned in dependencies/quarkus/pom.xml for native compilation of the JMS component) must stay on the kotlin-stdlib minor line the Quarkus platform manages (2.4.x: quarkus-bom 3.40.2 pins kotlin-stdlib 2.4.10). kotlin-reflect calls into kotlin-stdlib internals, so a newer minor (2.5.0 PR, 2026-12-03) over the platform's older stdlib risks NoSuchMethodError, and only native builds of generated microservices would show it - no test here covers that. Raise the cap only together with a quarkus.platform.version bump whose quarkus-bom moves kotlin-stdlib to the new minor.",
       "matchFileNames": ["dependencies/quarkus/pom.xml"],
       "matchPackageNames": ["org.jetbrains.kotlin:kotlin-reflect"],

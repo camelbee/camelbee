@@ -12,7 +12,7 @@ The following files have been resolved:
    com.fasterxml.jackson.jakarta.rs:jackson-jakarta-rs-json-provider:jar:2.21.8:provided -- module com.fasterxml.jackson.jakarta.rs.json
    com.fasterxml.jackson.module:jackson-module-jakarta-xmlbind-annotations:jar:2.21.8:provided -- module com.fasterxml.jackson.module.jakarta.xmlbind
    com.fasterxml.jackson.module:jackson-module-parameter-names:jar:2.21.8:provided -- module com.fasterxml.jackson.module.paramnames
-   com.fasterxml.woodstox:woodstox-core:jar:7.3.0:compile -- module com.ctc.wstx
+   com.fasterxml.woodstox:woodstox-core:jar:7.3.0:provided -- module com.ctc.wstx
    com.github.docker-java:docker-java-api:jar:3.7.1:test -- module com.github.dockerjava.api [auto]
    com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test -- module com.github.dockerjava.transport.zerodep [auto]
    com.github.docker-java:docker-java-transport:jar:3.7.1:test -- module com.github.dockerjava.transport [auto]
@@ -28,7 +28,7 @@ The following files have been resolved:
    com.google.guava:guava:jar:33.7.2-jre:test -- module com.google.common
    com.google.inject:guice:jar:classes:5.1.0:test -- module com.google.guice [auto]
    com.nimbusds:nimbus-jose-jwt:jar:10.11:compile -- module com.nimbusds.jose.jwt
-   com.sun.istack:istack-commons-runtime:jar:4.1.2:compile -- module com.sun.istack.runtime
+   com.sun.istack:istack-commons-runtime:jar:4.1.2:provided -- module com.sun.istack.runtime
    com.sun.xml.messaging.saaj:saaj-impl:jar:3.0.6:provided -- module com.sun.xml.messaging.saaj
    commons-cli:commons-cli:jar:1.8.0:test -- module org.apache.commons.cli
    commons-codec:commons-codec:jar:1.23.0:test -- module org.apache.commons.codec
@@ -248,7 +248,7 @@ The following files have been resolved:
    org.apache.camel:camel-xslt:jar:4.22.2:test -- module camel.xslt (auto)
    org.apache.commons:commons-compress:jar:1.28.0:test -- module org.apache.commons.compress
    org.apache.commons:commons-lang3:jar:3.22.0:compile -- module org.apache.commons.lang3
-   org.apache.cxf:cxf-core:jar:4.2.4:compile -- module org.apache.cxf.core [auto]
+   org.apache.cxf:cxf-core:jar:4.2.4:provided -- module org.apache.cxf.core [auto]
    org.apache.cxf:cxf-rt-bindings-soap:jar:4.2.4:provided -- module org.apache.cxf.binding.soap [auto]
    org.apache.cxf:cxf-rt-bindings-xml:jar:4.2.4:provided -- module org.apache.cxf.binding.xml [auto]
    org.apache.cxf:cxf-rt-databinding-jaxb:jar:4.2.4:provided -- module org.apache.cxf.databinding.jaxb [auto]
@@ -288,7 +288,7 @@ The following files have been resolved:
    org.apache.maven:maven-settings:jar:3.9.16:test -- module maven.settings (auto)
    org.apache.maven:maven-xml-impl:jar:4.0.0-alpha-7:test -- module maven.xml.impl (auto)
    org.apache.neethi:neethi:jar:3.2.4:provided -- module neethi (auto)
-   org.apache.ws.xmlschema:xmlschema-core:jar:2.3.3:compile -- module xmlschema.core (auto)
+   org.apache.ws.xmlschema:xmlschema-core:jar:2.3.3:provided -- module xmlschema.core (auto)
    org.apiguardian:apiguardian-api:jar:1.1.2:test -- module org.apiguardian.api
    org.assertj:assertj-core:jar:3.27.7:test -- module org.assertj.core
    org.codehaus.plexus:plexus-cipher:jar:2.0:test -- module plexus.cipher (auto)
@@ -298,7 +298,7 @@ The following files have been resolved:
    org.codehaus.plexus:plexus-sec-dispatcher:jar:2.0:test -- module plexus.sec.dispatcher (auto)
    org.codehaus.plexus:plexus-utils:jar:3.6.1:test -- module org.codehaus.plexus.util [auto]
    org.codehaus.plexus:plexus-xml:jar:4.0.2:test -- module plexus.xml (auto)
-   org.codehaus.woodstox:stax2-api:jar:4.3.2:compile -- module org.codehaus.stax2
+   org.codehaus.woodstox:stax2-api:jar:4.3.2:provided -- module org.codehaus.stax2
    org.crac:crac:jar:1.5.0:compile -- module org.crac
    org.eclipse.angus:angus-activation:jar:2.0.3:compile -- module org.eclipse.angus.activation
    org.eclipse.angus:angus-mail:jar:2.0.5:provided -- module org.eclipse.angus.mail
@@ -308,9 +308,9 @@ The following files have been resolved:
    org.eclipse.parsson:parsson:jar:1.1.9:compile -- module org.eclipse.parsson
    org.eclipse.sisu:org.eclipse.sisu.inject:jar:1.0.1:test -- module org.eclipse.sisu.inject [auto]
    org.eclipse.sisu:org.eclipse.sisu.plexus:jar:1.0.1:test -- module org.eclipse.sisu.plexus [auto]
-   org.glassfish.jaxb:jaxb-core:jar:4.0.9:compile -- module org.glassfish.jaxb.core
-   org.glassfish.jaxb:jaxb-runtime:jar:4.0.9:compile -- module org.glassfish.jaxb.runtime
-   org.glassfish.jaxb:txw2:jar:4.0.9:compile -- module com.sun.xml.txw2
+   org.glassfish.jaxb:jaxb-core:jar:4.0.9:provided -- module org.glassfish.jaxb.core
+   org.glassfish.jaxb:jaxb-runtime:jar:4.0.9:provided -- module org.glassfish.jaxb.runtime
+   org.glassfish.jaxb:txw2:jar:4.0.9:provided -- module com.sun.xml.txw2
    org.graalvm.sdk:nativeimage:jar:25.0.4.1:test -- module org.graalvm.nativeimage
    org.graalvm.sdk:word:jar:25.0.4.1:test -- module org.graalvm.word
    org.jacoco:org.jacoco.agent:jar:0.8.15:test -- module org.jacoco.agent [auto]
