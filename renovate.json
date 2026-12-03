@@ -101,6 +101,12 @@
       "allowedVersions": "<=1.19.7"
     },
     {
+      "description": "kotlin-reflect (pinned in dependencies/quarkus/pom.xml for native compilation of the JMS component) must stay on the kotlin-stdlib minor line the Quarkus platform manages (2.4.x: quarkus-bom 3.40.2 pins kotlin-stdlib 2.4.10). kotlin-reflect calls into kotlin-stdlib internals, so a newer minor (2.5.0 PR, 2026-12-03) over the platform's older stdlib risks NoSuchMethodError, and only native builds of generated microservices would show it - no test here covers that. Raise the cap only together with a quarkus.platform.version bump whose quarkus-bom moves kotlin-stdlib to the new minor.",
+      "matchFileNames": ["dependencies/quarkus/pom.xml"],
+      "matchPackageNames": ["org.jetbrains.kotlin:kotlin-reflect"],
+      "allowedVersions": "<2.5.0"
+    },
+    {
       "description": "Jackson is held to the jackson2-version that the Camel release we build on manages (camel-parent-<camel.version>.pom; 2.22.1 on Camel 4.22.1). shared-core pins jackson-annotations and standalone pins jackson-datatype-jsr310 only to line them up with the jackson-databind Camel brings (see the comments in core/shared-core/pom.xml and dependencies/standalone/pom.xml); a Renovate bump of either one alone (2.23, 2026-11-14) runs them ahead of databind, the exact mismatch the pin exists to prevent. New Jackson releases show up on the Dependency Dashboard only. Do not tick them on their own: when the Camel rule above moves to a newer Camel, move both properties to that Camel's jackson2-version (same major.minor) in the same change. Quarkus's own jackson (2.21.x from quarkus-bom) is managed by the platform and not touched here.",
       "groupName": "Jackson (held to Camel's jackson2-version)",
       "matchPackageNames": [
