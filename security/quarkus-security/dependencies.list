@@ -27,7 +27,7 @@ The following files have been resolved:
    com.google.guava:failureaccess:jar:1.0.1:test -- module failureaccess (auto)
    com.google.guava:guava:jar:33.7.2-jre:test -- module com.google.common
    com.google.inject:guice:jar:classes:5.1.0:test -- module com.google.guice [auto]
-   com.nimbusds:nimbus-jose-jwt:jar:10.10:compile -- module com.nimbusds.jose.jwt
+   com.nimbusds:nimbus-jose-jwt:jar:10.11:compile -- module com.nimbusds.jose.jwt
    com.sun.istack:istack-commons-runtime:jar:4.1.2:compile -- module com.sun.istack.runtime
    com.sun.xml.messaging.saaj:saaj-impl:jar:3.0.6:provided -- module com.sun.xml.messaging.saaj
    commons-cli:commons-cli:jar:1.8.0:test -- module org.apache.commons.cli

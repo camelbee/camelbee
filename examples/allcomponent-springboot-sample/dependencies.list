@@ -15,7 +15,7 @@ The following files have been resolved:
    com.google.code.findbugs:jsr305:jar:3.0.2:compile -- module jsr305 (auto)
    com.hierynomus:asn-one:jar:0.6.0:compile -- module com.hierynomus.asnone [auto]
    com.jayway.jsonpath:json-path:jar:2.10.0:test -- module json.path [auto]
-   com.nimbusds:nimbus-jose-jwt:jar:10.10:compile -- module com.nimbusds.jose.jwt
+   com.nimbusds:nimbus-jose-jwt:jar:10.11:compile -- module com.nimbusds.jose.jwt
    com.rabbitmq:amqp-client:jar:5.37.1:compile -- module com.rabbitmq.client [auto]
    com.sun.istack:istack-commons-runtime:jar:4.1.2:compile -- module com.sun.istack.runtime
    com.vaadin.external.google:android-json:jar:0.0.20131108.vaadin1:test -- module android.json (auto)
