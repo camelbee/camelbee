@@ -33,7 +33,7 @@ Add the CamelBee core dependency:
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-core</artifactId>
-  <version>4.1.0</version>
+  <version>4.2.0</version>
 </dependency>
 ```
 
@@ -67,7 +67,7 @@ quarkus:
 >
 > | Starter | Pins |
 > |---|---|
-> | `camelbee-quarkus-starter` | Quarkus 3.39.1 · Camel 4.22.0 (the platform decides the Camel version) |
+> | `camelbee-quarkus-starter` | Quarkus 3.40.2 · Camel 4.22.2 (the platform decides the Camel version) |
 >
 > That is the trade-off against [Option 1](#option-1-add-the-core-library-as-a-dependency-recommended): the starter decides your framework versions, so
 > your stack moves when CamelBee releases. If you need to stay on your own versions, use the core as
@@ -80,7 +80,7 @@ Only suitable for new projects without an existing parent POM. Simply use `camel
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-starter</artifactId>
-  <version>4.1.0</version>
+  <version>4.2.0</version>
 </parent>
 ```
 
@@ -149,7 +149,7 @@ mvn -f pom-custom.xml clean install    # run in ./camelbee/core/quarkus-core
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-core-custom</artifactId>
-  <version>4.1.0</version>
+  <version>4.2.0</version>
 </dependency>
 ```
 

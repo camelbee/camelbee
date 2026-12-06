@@ -21,7 +21,7 @@
     <parent>
         <groupId>io.camelbee</groupId>
         <artifactId>camelbee</artifactId>
-        <version>4.1.0</version>
+        <version>4.2.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -37,29 +37,38 @@
              (no floor) so modules without Java tests don't fail the build; each
              tested module overrides this with its baseline and ratchets toward 0.80. -->
         <jacoco.line.coverage.minimum>0.00</jacoco.line.coverage.minimum>
-        <build-helper-maven-plugin.version>3.6.2</build-helper-maven-plugin.version>
-        <camel-maven-plugin.version>4.22.0</camel-maven-plugin.version>
+        <build-helper-maven-plugin.version>3.9.0</build-helper-maven-plugin.version>
+        <!-- Camel version = the one the Quarkus platform ships (quarkus-camel-bom for
+             quarkus.platform.version), so every runtime and every CamelBee release run one Camel.
+             Don't bump it on its own; move it together with quarkus.platform.version. See the
+             "Camel (held to the Quarkus platform's Camel)" rule in renovate.json. -->
+        <camel-maven-plugin.version>4.22.2</camel-maven-plugin.version>
         <!-- Version of io.camelbee:common unpacked for the shared checkstyle/spotbugs/formatter
              configs. MUST stay a literal, not ${project.version}: this pom is also the inherited
              grandparent of every generated microservice, where ${project.version} is the user's
              own version (e.g. 1.0-SNAPSHOT) and the unpack fails. Bump with each release. -->
-        <camelbee.version>4.1.0</camelbee.version>
-        <checkstyle.version>14.1.0</checkstyle.version>
+        <camelbee.version>4.2.0</camelbee.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
         <commons-io.version>2.22.0</commons-io.version>
-        <commons-lang3.version>3.20.0</commons-lang3.version>
-        <cxf-core.version>4.2.3</cxf-core.version>
-        <cxf-codegen-plugin.version>4.0.5</cxf-codegen-plugin.version>
-        <cxf-xjc-plugin.version>4.0.2</cxf-xjc-plugin.version>
-        <cxf-xjc-dv.version>4.0.2</cxf-xjc-dv.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
+        <!-- CXF code generation for generated microservices (the archetype's pom.xml / pom-quarkus.xml
+             reference these properties; nothing in this repo runs the plugins). They are declared under
+             pluginManagement / dependencyManagement below only so Renovate can see and bump them.
+             cxf-codegen-plugin follows the CXF runtime (4.2.4: quarkus-cxf on the Quarkus platform);
+             cxf-xjc-plugin, cxf-xjc-dv, cxf-xjc-ts and cxf-xjc-runtime are one CXF xjc-utils release
+             and must stay on the same version. -->
+        <cxf-codegen-plugin.version>4.2.4</cxf-codegen-plugin.version>
+        <cxf-xjc-plugin.version>4.2.1</cxf-xjc-plugin.version>
+        <cxf-xjc-dv.version>4.2.1</cxf-xjc-dv.version>
         <dependency-lock-maven-plugin.version>1.0.2</dependency-lock-maven-plugin.version>
         <formatter-maven-plugin.version>2.29.0</formatter-maven-plugin.version>
         <impsort-maven-plugin.version>1.13.0</impsort-maven-plugin.version>
-        <jandex-maven-plugin.version>3.6.0</jandex-maven-plugin.version>
+        <jandex-maven-plugin.version>3.6.1</jandex-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
-        <jackson-databind-nullable.version>0.2.11</jackson-databind-nullable.version>
+        <jackson-databind-nullable.version>0.2.13</jackson-databind-nullable.version>
         <!-- Shared by the generated microservices' MCP support (quarkus test + springboot
              dependencyManagement override); pinned to resolve the MCP SDK vs WireMock conflict. -->
-        <json-schema-validator.version>3.0.7</json-schema-validator.version>
+        <json-schema-validator.version>3.0.9</json-schema-validator.version>
         <java.version>21</java.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
         <lombok.version>1.18.48</lombok.version>
@@ -67,14 +76,22 @@
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
-        <maven-failsafe-plugin.version>3.6.0</maven-failsafe-plugin.version>
+        <maven-failsafe-plugin.version>3.5.6</maven-failsafe-plugin.version>
         <maven-jar-plugin.version>3.3.0</maven-jar-plugin.version>
         <maven-jxr-plugin.version>3.6.0</maven-jxr-plugin.version>
       
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
-        <maven-surefire-plugin.version>3.6.0</maven-surefire-plugin.version>
-        <maven-surefire-report-plugin.version>3.6.0</maven-surefire-report-plugin.version>
+        <!--
+          surefire/failsafe/report are pinned to 3.5.6, NOT 3.6.0. 3.6.0's console-output capture
+          (StackWalkerStrategy) loads a class through Quarkus's FacadeClassLoader while the main thread
+          holds that loader's lock waiting on the deployment-dependency resolver, so any JDK/JUL log line
+          emitted from a resolver thread (e.g. the PKCS12 truststore load) deadlocks the forked test JVM
+          at 0% CPU, forever. Seen 2026-09-25 in security/quarkus-security. Lift the pin once a
+          surefire/Quarkus release fixes it, and re-run 'mvn clean install' several times to check.
+        -->
+        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+        <maven-surefire-report-plugin.version>3.5.6</maven-surefire-report-plugin.version>
         <!-- Derived from java.version so a module overriding it moves source/target with it. -->
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
@@ -86,27 +103,27 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <skipSurefireReport>true</skipSurefireReport>
-        <sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
+        <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <sonar.coverage.exclusions>**/*Test*.*, **/*Config*.*</sonar.coverage.exclusions>
         <sonar.projectKey>camelbee.${project.name}</sonar.projectKey>
         <sonar.qualitygate.wait>true</sonar.qualitygate.wait>
-        <spotbugs-annotations.version>4.10.4</spotbugs-annotations.version>
-        <spotbugs-maven-plugin.version>4.10.4.1</spotbugs-maven-plugin.version>
-        <spotbugs.version>4.10.4</spotbugs.version>
+        <spotbugs-annotations.version>4.10.5</spotbugs-annotations.version>
+        <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+        <spotbugs.version>4.10.5</spotbugs.version>
 
         <testcontainers-bom.version>2.0.5</testcontainers-bom.version>
         <junit-jupiter.version>1.21.4</junit-jupiter.version>
         <snakeyaml.version>2.7</snakeyaml.version>
         <wiremock.version>3.13.2</wiremock.version>
-        <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
+        <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
         <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
-        <cxf-xjc-runtime.version>4.2.0</cxf-xjc-runtime.version>
-        <cxf-xjc-ts.version>4.2.0</cxf-xjc-ts.version>
+        <cxf-xjc-runtime.version>4.2.1</cxf-xjc-runtime.version>
+        <cxf-xjc-ts.version>4.2.1</cxf-xjc-ts.version>
         <saaj-impl.version>3.0.6</saaj-impl.version>
         <avro-maven-plugin.version>1.12.1</avro-maven-plugin.version>
         <maven-replacer-plugin.version>1.5.3</maven-replacer-plugin.version>
         <jakarta.xml.ws-api.version>4.0.3</jakarta.xml.ws-api.version>
-        <swagger-annotations-jakarta.version>2.2.55</swagger-annotations-jakarta.version>
+        <swagger-annotations-jakarta.version>2.2.56</swagger-annotations-jakarta.version>
         <javax.annotation-api.version>1.3.2</javax.annotation-api.version>
 
         <!-- ================================================================ -->
@@ -134,7 +151,7 @@
           → Use <dependencyManagement> to enforce versions
         -->
         <protobuf-maven-plugin.version>0.6.1</protobuf-maven-plugin.version>
-        <proto-google-common-protos.version>2.76.0</proto-google-common-protos.version>
+        <proto-google-common-protos.version>2.82.0</proto-google-common-protos.version>
         <protoc.version>3.25.8</protoc.version>
         <protoc-gen-grpc-java.version>1.78.0</protoc-gen-grpc-java.version>
         <!-- ================================================================ -->
@@ -179,6 +196,14 @@
                 <groupId>org.apache.cxf.xjcplugins</groupId>
                 <artifactId>cxf-xjc-ts</artifactId>
                 <version>${cxf-xjc-ts.version}</version>
+            </dependency>
+
+            <!-- Used as an xjc extension string by the archetype's cxf-xjc-plugin config; managed here
+                 only so Renovate tracks cxf-xjc-dv.version. -->
+            <dependency>
+                <groupId>org.apache.cxf.xjcplugins</groupId>
+                <artifactId>cxf-xjc-dv</artifactId>
+                <version>${cxf-xjc-dv.version}</version>
             </dependency>
 
             <dependency>
@@ -240,11 +265,6 @@
 
     <dependencies>
         <dependency>
-            <groupId>org.apache.cxf</groupId>
-            <artifactId>cxf-core</artifactId>
-            <version>${cxf-core.version}</version>
-        </dependency>
-        <dependency>
             <groupId>com.github.spotbugs</groupId>
             <artifactId>spotbugs-annotations</artifactId>
             <version>${spotbugs-annotations.version}</version>
@@ -293,6 +313,22 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Not used in this repo: the archetype's generated microservices run these (SOAP
+                     wsdl2java, XML xsdtojava). Managed here so Renovate sees the version properties. -->
+                <plugin>
+                    <groupId>org.apache.cxf</groupId>
+                    <artifactId>cxf-codegen-plugin</artifactId>
+                    <version>${cxf-codegen-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.cxf</groupId>
+                    <artifactId>cxf-xjc-plugin</artifactId>
+                    <version>${cxf-xjc-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -548,6 +584,10 @@
                         <exclude>**/exception/*</exclude>
                         <exclude>**/*Config.*</exclude>
                         <exclude>**/*Test.*</exclude>
+                        <!-- quarkus-cxf's build-time ContextUtils transformer reflects over its own replacement class
+                             and expects every declared method to exist in CXF's ContextUtils; JaCoCo's
+                             synthetic $jacocoInit breaks that check (Quarkus platform 3.40+). -->
+                        <exclude>io.quarkiverse.cxf.*</exclude>
                         <!-- Exclude OpenAPI/Protobuf/Avro/JAXB generated models -->
                         <exclude>**/model/api/mcp/**</exclude>
                         <exclude>**/model/api/json/**</exclude>

@@ -1,7 +1,7 @@
 {
   "name": "camelbee-ui",
   "private": true,
-  "version": "4.1.0",
+  "version": "4.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,7 +14,7 @@
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",
     "@tanstack/react-query": "^5.101.1",
-    "@xyflow/react": "^12.6.0",
+    "@xyflow/react": "^13.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.18.0",
@@ -24,13 +24,13 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.1",
     "@testing-library/dom": "^10.4.1",
-    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
     "@vitejs/plugin-react": "^6.0.3",
     "@vitest/coverage-v8": "^5.0.0",
-    "jsdom": "^30.0.0",
+    "jsdom": "^31.0.0",
     "postcss": "^8.5.4",
     "tailwindcss": "^4.3.1",
     "typescript": "^7.0.0",
