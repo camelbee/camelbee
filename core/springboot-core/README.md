@@ -31,7 +31,7 @@ Add the CamelBee core dependency. `spring-boot-starter-web` and `camel-spring-bo
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core</artifactId>
-  <version>4.1.0</version>
+  <version>4.2.0</version>
 </dependency>
 <!-- supplied by your application, at your versions -->
 <dependency>
@@ -91,7 +91,7 @@ public class YourApplication {
 >
 > | Starter | Pins |
 > |---|---|
-> | `camelbee-springboot-starter` | Spring Boot 4.1.0 · Camel 4.22.0 |
+> | `camelbee-springboot-starter` | Spring Boot 4.1.3 · Camel 4.22.2 |
 >
 > That is the trade-off against [Option 1](#option-1-add-the-core-library-as-a-dependency-recommended): the starter decides your framework versions, so
 > your stack moves when CamelBee releases. If you need to stay on your own versions, use the core as
@@ -104,7 +104,7 @@ Only suitable for new projects without an existing parent POM. Simply use `camel
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-starter</artifactId>
-  <version>4.1.0</version>
+  <version>4.2.0</version>
 </parent>
 ```
 
@@ -186,7 +186,7 @@ mvn -f pom-custom.xml clean install    # run in ./camelbee/core/springboot-core
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core-custom</artifactId>
-  <version>4.1.0</version>
+  <version>4.2.0</version>
 </dependency>
 ```
 
