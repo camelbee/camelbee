@@ -57,7 +57,7 @@
              cxf-codegen-plugin follows the CXF runtime (4.2.4: quarkus-cxf on the Quarkus platform);
              cxf-xjc-plugin, cxf-xjc-dv, cxf-xjc-ts and cxf-xjc-runtime are one CXF xjc-utils release
              and must stay on the same version. -->
-        <cxf-codegen-plugin.version>4.2.4</cxf-codegen-plugin.version>
+        <cxf-codegen-plugin.version>4.2.5</cxf-codegen-plugin.version>
         <cxf-xjc-plugin.version>4.2.1</cxf-xjc-plugin.version>
         <cxf-xjc-dv.version>4.2.1</cxf-xjc-dv.version>
         <dependency-lock-maven-plugin.version>1.0.2</dependency-lock-maven-plugin.version>
