@@ -59,6 +59,13 @@ public class CamelBeeEventNotifierConfigurer {
   @Value("${camelbee.tracer-body-enabled:true}")
   private boolean tracerBodyEnabled;
 
+  /*
+   Bounds how much of each body is kept, where tracer-max-messages-count only bounds how many
+   messages are. Zero or less keeps bodies whole.
+  */
+  @Value("${camelbee.tracer-max-body-length:100000}")
+  private int tracerMaxBodyLength;
+
   @Value("${camelbee.notifier-enabled:true}")
   private boolean notifierEnabled;
 
@@ -74,7 +81,8 @@ public class CamelBeeEventNotifierConfigurer {
      */
     ExchangeUtils.configureMasking(
         maskingEnabled ? new Masker(true, Masker.parseKeys(maskedKeys)) : Masker.disabled(),
-        tracerBodyEnabled);
+        tracerBodyEnabled,
+        tracerMaxBodyLength);
 
     if (notifierEnabled) {
       // Only when notifier is enabled do we create the notifier

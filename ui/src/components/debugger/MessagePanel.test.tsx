@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MessagePanel } from './MessagePanel';
 import type { MessageEdge, MessageEdgeData } from '@/utils/routeGraph';
@@ -60,6 +60,55 @@ describe('MessagePanel', () => {
     // Latest interaction (B) is shown by default and is an error.
     expect(screen.getByText('Error')).toBeInTheDocument();
     expect(screen.getByText('boom!')).toBeInTheDocument();
+  });
+
+  // The setting was saved but never read for a while, so this drives it through the real store.
+  describe('max characters in a text field', () => {
+    const long = 'a'.repeat(1500);
+
+    function showLongMessage() {
+      useDebuggerStore.getState().appendMessages(
+        [
+          makeMessage({ exchangeId: 'L', endpointId: 'out-1', messageType: 'REQUEST', exchangeEventType: 'SENDING', messageBody: long, headers: 'h'.repeat(1200) }),
+          makeMessage({ exchangeId: 'L', endpointId: 'out-1', messageType: 'ERROR_RESPONSE', exchangeEventType: 'SENT', messageBody: 'short', exception: 'e'.repeat(1300) }),
+        ],
+        1,
+        0,
+      );
+      useDebuggerStore.getState().selectEdge('edge-1');
+      render(<MessagePanel edges={edges} />);
+    }
+
+    beforeEach(() => useSettingsStore.getState().setMaxTextFieldChars(1000));
+    afterEach(() => useSettingsStore.getState().setMaxTextFieldChars(10000));
+
+    it('cuts the body, the headers and the exception, and leaves short text alone', () => {
+      showLongMessage();
+
+      expect(screen.getByText('a'.repeat(1000))).toBeInTheDocument();
+      expect(screen.getByText('h'.repeat(1000))).toBeInTheDocument();
+      expect(screen.getByText('e'.repeat(1000))).toBeInTheDocument();
+      expect(screen.getByText('short')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /^Show all/ })).toHaveLength(3);
+    });
+
+    it('shows the whole text on request, and cuts it again', () => {
+      showLongMessage();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show all 1500 characters' }));
+      expect(screen.getByText(long)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show less' }));
+      expect(screen.queryByText(long)).not.toBeInTheDocument();
+    });
+
+    it('follows the setting', () => {
+      useSettingsStore.getState().setMaxTextFieldChars(2000);
+      showLongMessage();
+
+      expect(screen.getByText(long)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Show all/ })).not.toBeInTheDocument();
+    });
   });
 
   // Roadmap #9 (latency): the response's timeTaken is shown next to the status badge.

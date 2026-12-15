@@ -98,7 +98,9 @@ succeeds still shows how many attempts it took and how long the backoff was.
 ## What gets stored, and what never does
 
 `MessageService` holds traced messages in memory, capped by
-`camelbee.tracer-max-messages-count` (default 1000). The UI warns when the cap is hit.
+`camelbee.tracer-max-messages-count` (default 1000). The UI warns when the cap is hit. Each body is
+capped too, by `camelbee.tracer-max-body-length` (default 100000 characters, `0` or less for no
+cap). A longer body is redacted first and then cut, and ends in `... [truncated, N chars total]`.
 
 Three things happen at the point of capture, not at display time — so an unredacted value never
 exists in the buffer, never reaches the browser, and cannot appear in a heap dump of the running
@@ -111,7 +113,8 @@ application:
   the only hard guarantee: no body text is read at all.
 - **The capture filter** (set at runtime from the UI or `/camelbee/tracer/filter`) records only
   flows containing the string you give it, plus the branches they spawn. Everything else is never
-  recorded — it is not filtered at display time.
+  recorded — it is not filtered at display time. It searches the body as stored, so it cannot match
+  text beyond `camelbee.tracer-max-body-length`.
 
 The tracer is **off** at startup, enabled from the UI without a restart, and switches itself off after
 `camelbee.tracer-max-idle-time` (default 300000 ms) of inactivity.

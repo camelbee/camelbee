@@ -26,6 +26,8 @@ camelbee:
   tracer-max-idle-time: 60000
   # maximum collected trace messages
   tracer-max-messages-count: 10000
+  # characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
+  tracer-max-body-length: 100000
   # when enabled it logs the messages exchanged between endpoints.
   # NOTE: this writes traced bodies and headers to the application log. It is NOT affected by the
   # UI's Start/Stop Tracing toggle, by tracer-max-idle-time, or by the capture filter - if it is on,

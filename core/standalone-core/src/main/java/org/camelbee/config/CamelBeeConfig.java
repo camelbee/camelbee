@@ -38,6 +38,7 @@ public final class CamelBeeConfig {
   private final boolean maskingEnabled;
   private final String maskedKeys;
   private final boolean tracerBodyEnabled;
+  private final int tracerMaxBodyLength;
   private final boolean authEnabled;
   private final String authUsername;
   private final String authPassword;
@@ -49,6 +50,7 @@ public final class CamelBeeConfig {
       boolean notifierEnabled, boolean routeConfigurerEnabled, boolean metricsEnabled,
       long tracerMaxIdleTime, long tracerMaxMessagesCount,
       boolean maskingEnabled, String maskedKeys, boolean tracerBodyEnabled,
+      int tracerMaxBodyLength,
       boolean authEnabled, String authUsername, String authPassword, long authSessionTimeout,
       String corsAllowedOrigin) {
     this.contextEnabled = contextEnabled;
@@ -62,6 +64,7 @@ public final class CamelBeeConfig {
     this.maskingEnabled = maskingEnabled;
     this.maskedKeys = maskedKeys;
     this.tracerBodyEnabled = tracerBodyEnabled;
+    this.tracerMaxBodyLength = tracerMaxBodyLength;
     this.authEnabled = authEnabled;
     this.authUsername = authUsername;
     this.authPassword = authPassword;
@@ -96,6 +99,7 @@ public final class CamelBeeConfig {
         resolveBoolean(camelContext, "camelbee.masking-enabled", true),
         resolveString(camelContext, "camelbee.masked-keys", null),
         resolveBoolean(camelContext, "camelbee.tracer-body-enabled", true),
+        resolveInt(camelContext, "camelbee.tracer-max-body-length", 100000),
         /*
          Authentication defaults ON. With no password configured, AuthService generates one and logs
          it - deliberately not a fixed default, which would be a published credential and therefore
@@ -116,6 +120,11 @@ public final class CamelBeeConfig {
   private static boolean resolveBoolean(CamelContext camelContext, String key, boolean defaultValue) {
     return camelContext.getPropertiesComponent().resolveProperty(key)
         .map(Boolean::parseBoolean).orElse(defaultValue);
+  }
+
+  private static int resolveInt(CamelContext camelContext, String key, int defaultValue) {
+    return camelContext.getPropertiesComponent().resolveProperty(key)
+        .map(Integer::parseInt).orElse(defaultValue);
   }
 
   private static long resolveLong(CamelContext camelContext, String key, long defaultValue) {
@@ -166,6 +175,11 @@ public final class CamelBeeConfig {
 
   public boolean isTracerBodyEnabled() {
     return tracerBodyEnabled;
+  }
+
+  /** Longest body text kept per traced message, in characters; zero or less means no cap. */
+  public int getTracerMaxBodyLength() {
+    return tracerMaxBodyLength;
   }
 
   public boolean isAuthEnabled() {

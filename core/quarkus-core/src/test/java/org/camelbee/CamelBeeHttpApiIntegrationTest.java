@@ -76,6 +76,8 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
       return Map.of(
           "camelbee.context-enabled", "true",
           "camelbee.tracer-enabled", "true",
+          // far below the default, so capsBodyLength proves the property is read, not just defaulted
+          "camelbee.tracer-max-body-length", "500",
           // Authentication defaults ON. Switched off here so each assertion below is about the API
           // it names rather than about logging in; CamelBeeAuthIntegrationTest covers the gate.
           "camelbee.auth-enabled", "false");
@@ -217,6 +219,20 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
     assertThat(served).doesNotContain(SECRET);
     // positive check, so this cannot pass just because nothing was traced
     assertThat(served).contains("***").contains("ege");
+  }
+
+  @Test
+  @DisplayName("cuts a body at the configured length before it reaches the API")
+  void capsBodyLength() throws Exception {
+    producerTemplate.sendBody("direct:apiTest", "{\"note\":\"" + "x".repeat(2000) + "\"}");
+    Thread.sleep(400);
+
+    List<JsonNode> messages = tracedMessages();
+
+    assertThat(messages).isNotEmpty();
+    assertThat(messages.toString())
+        .contains("... [truncated, 2011 chars total]")
+        .doesNotContain("x".repeat(501));
   }
 
   @Test
