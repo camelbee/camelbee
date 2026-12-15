@@ -144,6 +144,8 @@ camelbee.logging-enabled = false
 camelbee.tracer-max-idle-time = 300000
 # maximum collected trace messages (default: 1000)
 camelbee.tracer-max-messages-count = 1000
+# characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
+camelbee.tracer-max-body-length = 100000
 # when enabled redacts configured keys out of traced headers and bodies (default: true)
 camelbee.masking-enabled = true
 # comma-separated key names to redact; replaces the built-in list entirely (default: see below)

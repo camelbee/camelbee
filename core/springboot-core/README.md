@@ -57,6 +57,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
 
 management:
@@ -117,6 +118,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
 
 management:
@@ -199,6 +201,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
 
 management:
@@ -251,6 +254,8 @@ camelbee:
   tracer-max-idle-time: 60000
   # maximum collected trace messages
   tracer-max-messages-count: 10000
+  # characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
+  tracer-max-body-length: 100000
   # when enabled redacts configured keys out of traced headers and bodies (default: true)
   masking-enabled: true
   # comma-separated key names to redact; replaces the built-in list entirely (default: see below)

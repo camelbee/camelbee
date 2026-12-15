@@ -281,6 +281,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -339,6 +340,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -422,6 +424,7 @@ camelbee.context-enabled = true
 camelbee.tracer-enabled = true
 camelbee.tracer-max-idle-time = 60000
 camelbee.tracer-max-messages-count = 10000
+camelbee.tracer-max-body-length = 100000
 camelbee.metrics-enabled = true
 camelbee.logging-enabled = false
 # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
@@ -532,6 +535,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -579,6 +583,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -655,6 +660,7 @@ camelbee.context-enabled = true
 camelbee.tracer-enabled = true
 camelbee.tracer-max-idle-time = 60000
 camelbee.tracer-max-messages-count = 10000
+camelbee.tracer-max-body-length = 100000
 camelbee.metrics-enabled = true
 camelbee.logging-enabled = false
 # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
@@ -705,6 +711,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -749,6 +756,7 @@ camelbee:
   tracer-enabled: true
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
+  tracer-max-body-length: 100000
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -809,7 +817,7 @@ Once your application is running, the CamelBee UI is available at: `http://local
 
 The snippets above are enough to get started, and the production-safety defaults are already correct
 — tracing starts off, stops itself when idle, and sensitive values are redacted without any
-configuration. Three further properties are available when you need them:
+configuration. Four further properties are available when you need them:
 
 ```properties
 # redact configured keys out of traced headers and bodies (default: true)
@@ -818,6 +826,8 @@ camelbee.masking-enabled = true
 camelbee.masked-keys = password,passwd,secret,token,authorization,auth,apikey,accesskey,privatekey,credential,creditcard,cardnumber,cardno,cvv,cvc,iban,ssn,pin,otp,nationalId
 # never capture body text at all - the only hard guarantee (default: true)
 camelbee.tracer-body-enabled = true
+# characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
+camelbee.tracer-max-body-length = 100000
 ```
 
 To trace one transaction in a busy application, type an order id or correlation id into the amber
