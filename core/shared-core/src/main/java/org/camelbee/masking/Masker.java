@@ -35,8 +35,10 @@ import java.util.stream.Collectors;
  *
  * <p><strong>One decision, four shapes.</strong> Finding a candidate key and deciding whether that
  * key is sensitive are separate jobs here, and only the first varies by format. The patterns below
- * locate <em>any</em> {@code key: value}-ish construct in JSON, XML, form encoding or a line-oriented
- * body; {@link #matchesConfiguredKey} then makes the single, shared decision - the same one
+ * and {@link XmlElementRedactor} locate <em>any</em> {@code key: value}-ish construct in JSON, XML,
+ * form encoding or a line-oriented body. Text that is itself carried inside a JSON string has its
+ * quotes and line breaks escaped, which {@link EscapedJsonRedactor} and {@link EscapedLineRedactor}
+ * deal with. {@link #matchesConfiguredKey} then makes the single, shared decision - the same one
  * {@link #isSensitiveKey} makes for a header. Folding the key list into the patterns instead is what
  * previously let the two paths disagree: a header {@code api_key} was redacted while the identical
  * key in a JSON body was not, because the pattern searched for the literal {@code apikey}.
@@ -89,10 +91,10 @@ public final class Masker {
    * contain. Deliberately matches ANY key - which one is sensitive is decided afterwards, in
    * {@link #matchesConfiguredKey}, where the full normalisation rules are available.
    */
-  private static final String KEY = "[\\w.\\-]+";
+  static final String KEY = "[\\w.\\-]+";
 
-  /** Nothing that could still be part of the key may follow it. */
-  private static final String KEY_END = "(?![\\w.\\-])";
+  /** White space, or a line break or tab written out inside a JSON string. */
+  private static final String ESCAPED_BLANK = "(?:\\s|\\\\++[nrt])";
 
   /**
    * {@code scheme://user:password@host} - the password half of URI user-info. Group 2 is replaced.
@@ -102,19 +104,18 @@ public final class Masker {
    */
   private static final Pattern URI_USER_INFO = Pattern.compile("(://[^/:@\\s]+:)([^@/\\s]+)(@)");
 
-  /** {@code "key" : "value"} | {@code "key" : 1234} - group 2 is the key, group 3 the value. */
+  /**
+   * {@code "key" : "value"} | {@code "key" : 1234} - group 2 is the key, group 3 the value.
+   *
+   * <p>The possessive quantifiers are load-bearing. {@code java.util.regex} recurses once per
+   * repetition of a backtracking group that contains an alternation, so the plain {@code (a|b)*}
+   * form threw {@code StackOverflowError} on a string value of a few thousand characters - a Base64
+   * attachment, say. Giving up backtracking loses nothing: a closing quote can never be consumed by
+   * either alternative.
+   */
   private static final Pattern JSON_FIELD = Pattern.compile(
       "(\"(" + KEY + ")\"\\s*:\\s*)"
-          + "(\"(?:\\\\.|[^\"\\\\])*\"|-?\\d+(?:\\.\\d+)?|true|false|null)",
-      Pattern.CASE_INSENSITIVE);
-
-  /**
-   * {@code <key ...>value</key>}, including namespaced elements. The closing tag is a backreference
-   * to the opening one, so {@code <a>x</b>} is not mistaken for a field.
-   */
-  private static final Pattern XML_ELEMENT = Pattern.compile(
-      "(<\\s*(?:" + KEY + ":)?(" + KEY + ")" + KEY_END + "[^>]*>)([^<]*)"
-          + "(</\\s*(?:" + KEY + ":)?\\2\\s*>)",
+          + "(\"(?:[^\"\\\\]++|\\\\.)*+\"|-?\\d+(?:\\.\\d+)?(?:e[+\\-]?\\d+)?|true|false|null)",
       Pattern.CASE_INSENSITIVE);
 
   /**
@@ -126,14 +127,28 @@ public final class Masker {
    * {@code <user password="x">ege</user>} redacted to {@code <user password=***}, taking the rest of
    * the body with it. That is content loss, not cosmetics; the same unbounded-value trap
    * {@code UriSanitizer} documents for URIs. Matching the closing quote bounds the value, and
-   * {@link #maskValue} puts the quotes back so the document still parses.
+   * {@link #maskKeyValue} puts the quotes back so the document still parses.
+   *
+   * <p>Inside a JSON string those quotes are escaped, {@code key=\"value\"}, hence the alternative
+   * that allows backslashes before the first one. Group 2 is set when a quote follows the value: a
+   * bare value then ends with the backslashes that escape that quote, and they are not part of it.
    */
-  private static final Pattern FORM_FIELD = Pattern.compile(
-      "((?<![\\w.\\-])(" + KEY + ")=)(\"[^\"]*\"|'[^']*'|[^&\\s\"'<>]*)",
-      Pattern.CASE_INSENSITIVE);
+  private static final Pattern FORM_VALUE = Pattern.compile(
+      "(\\\\*+\"[^\"]*\"|'[^']*'|[^&\\s\"'<>]*)(?=(\")?)");
 
   /**
-   * Same shape as {@link #FORM_FIELD}, but the value also stops at the characters that bound a URI
+   * A double quote that, by what comes after it, closes a JSON string rather than opening a value:
+   * {@code "user=ege&password=","next":...}. Group 1 is the backslashes escaping it. After it comes
+   * nothing but brackets, blanks and commas (group 2 is set when there is a comma) up to the next
+   * quote (group 3 holds its backslashes) or the end of the body. So if this is a value after all,
+   * such as {@code password=","}, no letter or digit of it is left visible. See
+   * {@link #isEmptyAtEndOfString}.
+   */
+  private static final Pattern CLOSING_QUOTE = Pattern.compile(
+      "(\\\\*+)\"(?:[}\\]]|" + ESCAPED_BLANK + ")*+(,(?:[{}\\[\\],]|" + ESCAPED_BLANK + ")*+)?(?:(\\\\*+)\"|\\z)");
+
+  /**
+   * Same shape as {@link #FORM_VALUE}, but the value also stops at the characters that bound a URI
    * inside a route model's {@code toString()} - {@code ] } ,} - so masking a secret cannot swallow
    * the rest of a RecipientList or the closing bracket the UI parses. Kept separate rather than
    * tightening that one: a form BODY may legitimately contain those characters inside a value.
@@ -153,12 +168,16 @@ public final class Masker {
    *
    * <p>A quoted key cannot match, since {@code "} is not a key character, so pretty-printed JSON is
    * left entirely to {@link #JSON_FIELD}.
+   *
+   * <p>The blanks after the colon are possessive because a value cannot start with one: giving them
+   * back one at a time made a key followed by nothing but blanks quadratic.
    */
   private static final Pattern LINE_FIELD = Pattern.compile(
-      "(?m)^([ \\t]*(" + KEY + ")[ \\t]*:[ \\t]*)([^\\r\\n]*[^\\s])");
+      "(?m)^([ \\t]*(" + KEY + ")[ \\t]*:[ \\t]*+)([^\\r\\n]*[^\\s])");
 
   private final boolean enabled;
   private final Set<String> normalisedKeys;
+  private final int longestKey;
   private final boolean customKeys;
 
   /**
@@ -173,6 +192,7 @@ public final class Masker {
         .map(Masker::normalise)
         .filter(key -> !key.isEmpty())
         .collect(Collectors.toCollection(LinkedHashSet::new));
+    this.longestKey = this.normalisedKeys.stream().mapToInt(String::length).max().orElse(0);
     this.customKeys = !this.normalisedKeys.equals(NORMALISED_DEFAULT_KEYS);
   }
 
@@ -234,6 +254,165 @@ public final class Masker {
   }
 
   /**
+   * Redacts every sensitive {@code key=value}, see {@link #FORM_VALUE}.
+   *
+   * <p>The search goes on right behind the key when that key is not sensitive, rather than behind
+   * its value, because the value can hold further pairs: a URL with a query string, or the next line
+   * of a text whose line breaks are written out.
+   */
+  private String maskKeyValues(String input) {
+    final Matcher value = FORM_VALUE.matcher(input);
+    final Matcher closingQuote = CLOSING_QUOTE.matcher(input);
+    final StringBuilder masked = new StringBuilder();
+
+    int copiedTo = 0;
+    int equals = input.indexOf('=');
+
+    while (equals >= 0) {
+      int keyStart = equals;
+      while (keyStart > copiedTo && isKeyCharacter(input.charAt(keyStart - 1))) {
+        keyStart--;
+      }
+
+      int from = equals + 1;
+      if (keyStart < equals && isSensitiveFormKey(input, keyStart, input.substring(keyStart, equals))) {
+        masked.append(input, copiedTo, from);
+        if (isEmptyAtEndOfString(closingQuote.region(from, input.length()))) {
+          masked.append(MASK);
+        } else if (value.region(from, input.length()).lookingAt()) {
+          final int quoted = quotedValueBehind(input, from, value.end());
+          if (quoted > 0 && !isEmptyAtEndOfString(closingQuote.region(quoted, input.length()))) {
+            masked.append(MASK);
+            value.region(quoted, input.length()).lookingAt();
+          }
+          masked.append(maskKeyValue(value.group(1), value.group(2) != null));
+          from = value.end();
+        }
+        copiedTo = from;
+      }
+      equals = input.indexOf('=', from);
+    }
+
+    return copiedTo == 0 ? input : masked.append(input, copiedTo, input.length()).toString();
+  }
+
+  /**
+   * Finds the quoted value of a second sensitive key that an unquoted value ran into.
+   *
+   * <p>An unquoted value does not end at a line break that is written out inside a JSON string, so in
+   * {@code password=x\ntoken=\"y\"} it reaches up to the quote and takes the key of {@code y} with it.
+   * The key is redacted along with the value rather than shown, as it may just as well be the end of
+   * a password.
+   *
+   * @param input the text being redacted.
+   * @param start index the unquoted value starts at.
+   * @param end   index behind the unquoted value.
+   * @return index the quoted value starts at, including what escapes its quote, or -1 without one.
+   */
+  private int quotedValueBehind(String input, int start, int end) {
+    if (end == input.length() || input.charAt(end) != '"' && input.charAt(end) != '\'') {
+      return -1;
+    }
+
+    int valueStart = end;
+    while (valueStart > start && input.charAt(valueStart - 1) == '\\') {
+      valueStart--;
+    }
+    final int equals = valueStart - 1;
+    if (equals <= start || input.charAt(equals) != '=') {
+      return -1;
+    }
+
+    int keyStart = equals;
+    while (keyStart > start && isKeyCharacter(input.charAt(keyStart - 1))) {
+      keyStart--;
+    }
+    return keyStart < equals && isSensitiveFormKey(input, keyStart, input.substring(keyStart, equals)) ? valueStart : -1;
+  }
+
+  /**
+   * Whether a {@code key=} has no value because the JSON string it is in ends right there.
+   *
+   * <p>Errs towards a value: the quote only counts as a closing one when the JSON goes on the way it
+   * must: a string that follows a comma has to be of the same level, and a quote without a comma has to
+   * belong to an enclosing string.
+   *
+   * @param quote a {@link #CLOSING_QUOTE} matcher, positioned right behind the {@code =}.
+   * @return true when there is nothing to redact, and the quote has to stay what it is.
+   */
+  private static boolean isEmptyAtEndOfString(Matcher quote) {
+    if (!quote.lookingAt()) {
+      return false;
+    }
+
+    if (quote.group(3) == null) {
+      return true;
+    }
+
+    final int escapes = quote.group(1).length();
+    final int nextEscapes = quote.group(3).length();
+    return quote.group(2) != null ? nextEscapes == escapes : nextEscapes < escapes;
+  }
+
+  /** Whether a character can be part of a {@link #KEY}. */
+  private static boolean isKeyCharacter(char c) {
+    return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '.' || c == '-';
+  }
+
+  /**
+   * Whether a key is sensitive as it stands, or without its first letter when that may be the end of
+   * a line break or tab written out inside a JSON string: {@code \npassword}. Both are tried, since
+   * {@code dir\token} looks just the same.
+   */
+  private boolean isSensitiveFormKey(String input, int start, String key) {
+    return matchesConfiguredKey(key)
+        || start > 0 && input.charAt(start - 1) == '\\' && "nrt".indexOf(key.charAt(0)) >= 0
+            && matchesConfiguredKey(key.substring(1));
+  }
+
+  /**
+   * Replaces a {@link #FORM_VALUE}, keeping its quotes and whatever escapes them.
+   *
+   * @param value       the value as matched, with its quotes if it has any.
+   * @param beforeQuote whether a double quote directly follows the value.
+   * @return the replacement.
+   */
+  private static String maskKeyValue(String value, boolean beforeQuote) {
+    final int firstQuote = value.indexOf('"');
+
+    if (firstQuote > 0 && value.charAt(0) == '\\') {
+      final int contentStart = firstQuote + 1;
+      final int contentEnd = value.length() - 1;
+      final int escapes = Math.min(firstQuote, quoteEscapes(value, contentStart, contentEnd));
+      return value.substring(0, contentStart) + MASK + value.substring(contentEnd - escapes);
+    }
+    if (firstQuote < 0 && beforeQuote && !value.startsWith("'")) {
+      return MASK + value.substring(value.length() - quoteEscapes(value, 0, value.length()));
+    }
+    return maskValue(value);
+  }
+
+  /**
+   * How many of the backslashes before a quote belong to the quote rather than to the text.
+   *
+   * <p>A quote nested {@code n} JSON strings deep is escaped by {@code 2^n - 1} of them, and every
+   * backslash of the text before it is written as {@code 2^n}. So the deepest level that fits the
+   * number found is the largest power of two dividing that number plus one.
+   *
+   * @param text  the text being redacted.
+   * @param start index the count must not go below.
+   * @param quote index of the quote, or of the end of the text just before it.
+   * @return the number of backslashes to keep so that the quote stays what it was.
+   */
+  private static int quoteEscapes(String text, int start, int quote) {
+    int backslashes = 0;
+    while (quote - backslashes > start && text.charAt(quote - backslashes - 1) == '\\') {
+      backslashes++;
+    }
+    return Integer.lowestOneBit(backslashes + 1) - 1;
+  }
+
+  /**
    * The single rule for whether a key names something that must not be recorded.
    *
    * <p>The key is split into words and every run of ADJACENT words is compared against the
@@ -243,6 +422,11 @@ public final class Masker {
    * rejoined to be recognised. A configured key therefore matches a compound field
    * ({@code userPassword}, {@code password_confirmation}) but not a longer unrelated word that
    * merely contains its letters.
+   *
+   * <p>A run stops growing once it is as long as the longest configured key, as anything longer
+   * cannot match. That bound is what keeps this linear: a padded Base64url value reads as one key
+   * of thousands of words, and joining every run of those held the calling thread for seconds at
+   * 8 KB and effectively forever beyond it.
    *
    * @param key the key to judge, possibly null.
    * @return true when the value belonging to this key must be replaced.
@@ -256,7 +440,7 @@ public final class Masker {
 
     for (int from = 0; from < words.size(); from++) {
       final StringBuilder run = new StringBuilder();
-      for (int to = from; to < words.size(); to++) {
+      for (int to = from; to < words.size() && run.length() < longestKey; to++) {
         run.append(words.get(to));
         if (normalisedKeys.contains(run.toString())) {
           return true;
@@ -321,9 +505,11 @@ public final class Masker {
 
     String masked = replaceValue(JSON_FIELD, body,
         match -> match.group(1) + maskValue(match.group(3)));
-    // element text is never quoted, but the closing tag has to be carried across
-    masked = replaceValue(XML_ELEMENT, masked, match -> match.group(1) + MASK + match.group(4));
-    masked = replaceValue(FORM_FIELD, masked, match -> match.group(1) + maskValue(match.group(3)));
+    masked = EscapedJsonRedactor.redact(masked, this::matchesConfiguredKey);
+    masked = XmlElementRedactor.redact(masked, this::matchesConfiguredKey);
+    // before the key=value pass, whose values run on across the written-out line breaks
+    masked = EscapedLineRedactor.redact(masked, this::matchesConfiguredKey);
+    masked = maskKeyValues(masked);
     masked = replaceValue(LINE_FIELD, masked, match -> match.group(1) + maskValue(match.group(3)));
 
     return masked;

@@ -22,14 +22,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import org.apache.camel.CamelContext;
+import org.apache.camel.Exchange;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.impl.DefaultCamelContext;
 import org.apache.camel.spi.CamelEvent;
+import org.apache.camel.support.DefaultExchange;
 import org.apache.camel.support.EventNotifierSupport;
 import org.camelbee.constants.CamelBeeConstants;
+import org.camelbee.masking.Masker;
 import org.camelbee.notifier.CamelBeeEventNotifier;
 import org.camelbee.tracers.NodeIdInterceptStrategy;
 import org.camelbee.tracers.PollInterceptStrategy;
+import org.camelbee.utils.ExchangeUtils;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -71,6 +75,24 @@ class CamelBeeTest {
       assertThat(context.getCamelContextExtension().getInterceptStrategies())
           .noneMatch(NodeIdInterceptStrategy.class::isInstance)
           .noneMatch(PollInterceptStrategy.class::isInstance);
+    }
+  }
+
+  @Test
+  void attachAppliesTheConfiguredBodyLengthCap() throws Exception {
+    try (CamelContext context = new DefaultCamelContext()) {
+      context.getPropertiesComponent()
+          .setInitialProperties(properties("camelbee.tracer-max-body-length", "5"));
+
+      CamelBee.attach(context);
+
+      Exchange exchange = new DefaultExchange(context);
+      exchange.getMessage().setBody("0123456789");
+      assertThat(ExchangeUtils.readBodyAsString(exchange, false))
+          .isEqualTo("01234... [truncated, 10 chars total]");
+    } finally {
+      // process-wide state: put the defaults back for whichever test runs next
+      ExchangeUtils.configureMasking(Masker.withDefaults(), true);
     }
   }
 

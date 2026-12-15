@@ -41,6 +41,9 @@ public class ExchangeUtils {
   /** Stand-in recorded instead of a body when body capture is switched off. */
   public static final String BODY_NOT_CAPTURED = "[body not captured]";
 
+  /** Characters of a body kept in a traced message unless the application configures its own cap. */
+  public static final int DEFAULT_MAX_BODY_LENGTH = 100_000;
+
   /**
    * Redaction applied to everything read here, which is the only place headers and bodies enter a
    * traced Message.
@@ -58,19 +61,39 @@ public class ExchangeUtils {
    */
   private static volatile boolean bodyCaptureEnabled = true;
 
+  /**
+   * Longest body text kept, in characters; zero or less keeps bodies whole.
+   *
+   * <p>The message cap bounds how MANY messages are retained, not how large they are: without this, a
+   * 10 MB attachment is stored again for every hop it passes, and all of it is sent to the UI.
+   */
+  private static volatile int maxBodyLength = DEFAULT_MAX_BODY_LENGTH;
+
   private ExchangeUtils() {
     // Private constructor
   }
 
   /**
-   * Applies the configured redaction. Called once during startup.
+   * Applies the configured redaction with the default body length cap.
    *
    * @param configuredMasker the masker to use.
    * @param captureBodies    whether bodies may be captured at all.
    */
   public static void configureMasking(Masker configuredMasker, boolean captureBodies) {
+    configureMasking(configuredMasker, captureBodies, DEFAULT_MAX_BODY_LENGTH);
+  }
+
+  /**
+   * Applies the configured redaction and body length cap. Called once during startup.
+   *
+   * @param configuredMasker the masker to use.
+   * @param captureBodies    whether bodies may be captured at all.
+   * @param bodyLengthCap    longest body text to keep, in characters; zero or less for no cap.
+   */
+  public static void configureMasking(Masker configuredMasker, boolean captureBodies, int bodyLengthCap) {
     masker = configuredMasker;
     bodyCaptureEnabled = captureBodies;
+    maxBodyLength = bodyLengthCap;
   }
 
   /** Visible for the tracers that need to know whether a body was suppressed rather than empty. */
@@ -115,7 +138,7 @@ public class ExchangeUtils {
   }
 
   /**
-   * Reads all kind of bodies and convert to string.
+   * Reads all kind of bodies and convert to string, redacted and cut to the configured length.
    *
    * @param exchange The Exchange.
    * @return String body.
@@ -137,17 +160,17 @@ public class ExchangeUtils {
       }
 
       if (bodyObject instanceof StreamCache streamCache) {
-        return masker.maskBody(processStreamCache(streamCache, resetBefore));
+        return maskAndLimit(processStreamCache(streamCache, resetBefore));
       }
       if (bodyObject instanceof List<?> list) {
-        return masker.maskBody(buildListString(list));
+        return maskAndLimit(buildListString(list));
       }
       String converted = itemToString(bodyObject);
       if (converted != null) {
-        return masker.maskBody(converted);
+        return maskAndLimit(converted);
       }
       // Fallback: Camel's type converter handles JAXB, XML Document, etc.
-      return masker.maskBody(useMessage
+      return maskAndLimit(useMessage
           ? exchange.getMessage().getBody(String.class)
           : exchange.getIn().getBody(String.class));
 
@@ -155,6 +178,29 @@ public class ExchangeUtils {
       LOGGER.warn("Could not read Exchange body: {}", exchange, e);
       return StringUtils.EMPTY;
     }
+  }
+
+  /**
+   * Redacts a body, then cuts it to {@link #maxBodyLength}.
+   *
+   * <p><strong>The order matters.</strong> Cutting first can split a sensitive value, and a value
+   * without its closing quote or tag no longer matches the masking patterns - so the first half of a
+   * password would be recorded in the clear.
+   *
+   * <p>The length reported is that of the redacted text, so it gives nothing away about the values
+   * that were removed.
+   */
+  private static String maskAndLimit(String body) {
+    final String masked = masker.maskBody(body);
+    final int limit = maxBodyLength;
+
+    if (masked == null || limit <= 0 || masked.length() <= limit) {
+      return masked;
+    }
+
+    // never keep half of a surrogate pair: it is not a character and does not encode as UTF-8
+    final int end = Character.isHighSurrogate(masked.charAt(limit - 1)) ? limit - 1 : limit;
+    return masked.substring(0, end) + "... [truncated, " + masked.length() + " chars total]";
   }
 
   private static String buildListString(List<?> list) {

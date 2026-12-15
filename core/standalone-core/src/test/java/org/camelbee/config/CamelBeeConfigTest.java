@@ -62,6 +62,7 @@ class CamelBeeConfigTest {
     assertTrue(config.isMetricsEnabled());
     assertEquals(300000L, config.getTracerMaxIdleTime());
     assertEquals(1000L, config.getTracerMaxMessagesCount());
+    assertEquals(100000, config.getTracerMaxBodyLength());
   }
 
   @Test
@@ -75,6 +76,7 @@ class CamelBeeConfigTest {
     properties.setProperty("camelbee.metrics-enabled", "false");
     properties.setProperty("camelbee.tracer-max-idle-time", "12345");
     properties.setProperty("camelbee.tracer-max-messages-count", "50");
+    properties.setProperty("camelbee.tracer-max-body-length", "250");
 
     CamelBeeConfig config = configWith(properties);
 
@@ -86,5 +88,6 @@ class CamelBeeConfigTest {
     assertFalse(config.isMetricsEnabled());
     assertEquals(12345L, config.getTracerMaxIdleTime());
     assertEquals(50L, config.getTracerMaxMessagesCount());
+    assertEquals(250, config.getTracerMaxBodyLength());
   }
 }

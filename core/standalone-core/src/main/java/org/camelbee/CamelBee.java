@@ -116,7 +116,8 @@ public final class CamelBee {
         config.isMaskingEnabled()
             ? new Masker(true, Masker.parseKeys(config.getMaskedKeys()))
             : Masker.disabled(),
-        config.isTracerBodyEnabled());
+        config.isTracerBodyEnabled(),
+        config.getTracerMaxBodyLength());
 
     if (config.isRouteConfigurerEnabled()) {
       camelContext.setStreamCaching(true);

@@ -179,7 +179,7 @@ The grips also respond to the arrow keys once focused. Sizes are remembered acro
 ## Using CamelBee in Production
 
 CamelBee's tracer is designed to be safe to switch on outside development: it starts **off**, and it
-**switches itself off** after a period of inactivity (`camelbee.tracer-max-idle-time`). Two further
+**switches itself off** after a period of inactivity (`camelbee.tracer-max-idle-time`). Three further
 features exist specifically for production use, and the sections after them cover who is allowed to
 reach it in the first place.
 
@@ -200,11 +200,21 @@ to switch this on.
   than adding to them, so include the built-in keys you still want.
 
 **Know the limits.** Header redaction is exact, because the key name is known. Body redaction is
-best-effort pattern matching over JSON, XML, form-encoded and line-oriented `key: value`
-payloads: it cannot redact a field you did not configure, a nested object under a sensitive key is
-not descended into, and a body in some other format is left untouched. If a body must never be
-captured under any circumstances, set `camelbee.tracer-body-enabled = false`, which reads no body
-text at all. Note that this setting does **not** affect headers — redaction is what protects those.
+best-effort pattern matching over JSON (also when carried as text inside a JSON string, as in an
+SNS message read from SQS), XML, form-encoded and line-oriented `key: value` payloads: it cannot
+redact a field you did not configure, a nested object under a sensitive key is not descended into,
+encoded text such as Base64 is not decoded and searched, and a body in some other format is left
+untouched. If a body must never be captured under any circumstances, set
+`camelbee.tracer-body-enabled = false`, which reads no body text at all. Note that this setting does
+**not** affect headers — redaction is what protects those.
+
+### Limiting the Size of Traced Bodies
+
+Every traced message is held in memory and sent to the UI, so CamelBee keeps the first 100000
+characters of each body. A longer body is redacted first, then cut, and ends in
+`... [truncated, N chars total]`. Set `camelbee.tracer-max-body-length` to change that; `0` keeps
+bodies whole. The capture filter and the UI search see only the part that was kept. Headers are not
+cut.
 
 ### Tracing a Single Transaction
 
@@ -337,7 +347,7 @@ Available settings:
 | **Metrics URL** | Path to the metrics endpoint | `/metrics` |
 | **Metrics History** | Duration of metrics history to retain (300–600 seconds) | 300 secs |
 | **Metrics Refresh Rate** | How often to poll the metrics endpoint (2–10 seconds) | 5 secs |
-| **Max Characters in a Text Field** | Maximum characters displayed in message text fields (1000–30000) | 10000 |
+| **Max Characters in a Text Field** | Characters of a body, header block or exception shown in the message panel before it is cut (1000–30000); **Show all** reveals the rest | 10000 |
 
 Settings are persisted in the browser's local storage and applied immediately.
 

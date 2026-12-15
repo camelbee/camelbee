@@ -174,9 +174,10 @@ export function MessagePanel({ edges }: MessagePanelProps) {
                 <h4 className="mb-1 text-[10px] font-semibold uppercase text-red-600 dark:text-red-400">
                   Exception
                 </h4>
-                <pre className="whitespace-pre-wrap rounded bg-red-500/10 p-2 text-[11px] text-red-700 dark:text-red-300">
-                  {current.response.exception}
-                </pre>
+                <LimitedText
+                  className="whitespace-pre-wrap rounded bg-red-500/10 p-2 text-[11px] text-red-700 dark:text-red-300"
+                  text={current.response.exception}
+                />
               </div>
             )}
 
@@ -205,16 +206,46 @@ function MessageBlock({ label, message }: { label: string; message: Message }) {
           <summary className="cursor-pointer text-[10px] text-gray-400 dark:text-gray-500">
             Headers
           </summary>
-          <pre className="mt-0.5 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-gray-200 p-1.5 text-[11px] text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-            {message.headers}
-          </pre>
+          <LimitedText
+            className="mt-0.5 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-gray-200 p-1.5 text-[11px] text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+            text={message.headers}
+          />
         </details>
       )}
       {message.messageBody && (
-        <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-200 p-2 text-[11px] text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-          {message.messageBody}
-        </pre>
+        <LimitedText
+          className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-200 p-2 text-[11px] text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+          text={message.messageBody}
+        />
       )}
     </div>
+  );
+}
+
+/**
+ * Traced text cut to the "max characters in a text field" setting, with a way to see the rest.
+ *
+ * The expanded text itself is remembered rather than a flag, so paging to another message starts
+ * out cut again without the headers above it having to be remounted (and closed).
+ */
+function LimitedText({ text, className }: { text: string; className: string }) {
+  const maxChars = useSettingsStore((s) => s.maxTextFieldChars);
+  const [expandedText, setExpandedText] = useState<string | null>(null);
+
+  const isLong = text.length > maxChars;
+  const isExpanded = expandedText === text;
+
+  return (
+    <>
+      <pre className={className}>{isLong && !isExpanded ? text.slice(0, maxChars) : text}</pre>
+      {isLong && (
+        <button
+          onClick={() => setExpandedText(isExpanded ? null : text)}
+          className="mt-0.5 text-[10px] text-blue-600 hover:underline dark:text-blue-400"
+        >
+          {isExpanded ? 'Show less' : `Show all ${text.length} characters`}
+        </button>
+      )}
+    </>
   );
 }

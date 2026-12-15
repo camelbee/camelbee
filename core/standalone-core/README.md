@@ -30,7 +30,7 @@ The simplest path. Use `camelbee-standalone-starter` as your project's parent PO
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-starter</artifactId>
-  <version>4.2.0</version>
+  <version>4.2.1</version>
 </parent>
 ```
 
@@ -42,7 +42,7 @@ For projects with an existing parent POM. Add the CamelBee core library directly
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core</artifactId>
-  <version>4.2.0</version>
+  <version>4.2.1</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -80,7 +80,7 @@ mvn -f pom-custom.xml clean install    # run in ./camelbee/core/standalone-core
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core-custom</artifactId>
-  <version>4.2.0</version>
+  <version>4.2.1</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -188,6 +188,7 @@ sensitive is stored and filtered later.
 | `camelbee.masking-enabled` | **`true`** | Redact configured keys out of headers and bodies. |
 | `camelbee.masked-keys` | see below | Comma-separated key names, replacing the defaults entirely. |
 | `camelbee.tracer-body-enabled` | `true` | Set `false` to never capture bodies at all. |
+| `camelbee.tracer-max-body-length` | `100000` | Characters of each body kept, after redaction; a longer body is cut and marked `... [truncated, N chars total]`, in the UI and the log alike. The capture filter, the UI search and the logged `size` see only the part that was kept. Does not affect headers. `0` or less keeps bodies whole. |
 
 Unlike every other `camelbee.*` switch, masking defaults to **on**. The others fail closed by
 staying off; this one fails closed by staying on.
