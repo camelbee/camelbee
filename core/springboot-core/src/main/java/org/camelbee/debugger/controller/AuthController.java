@@ -16,9 +16,11 @@
 
 package org.camelbee.debugger.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.camelbee.security.AuthService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,10 +59,12 @@ public class AuthController {
    * Exchanges credentials for a token.
    *
    * @param credentials the supplied username and password.
-   * @return a token, or 401.
+   * @param request     the request, for the address the attempt came from.
+   * @return a token, 401, or 429 after too many failures.
    */
   @PostMapping(value = "/camelbee/auth/login", produces = "application/json", consumes = "application/json")
-  public ResponseEntity<Map<String, String>> login(@RequestBody(required = false) Map<String, String> credentials) {
+  public ResponseEntity<Map<String, String>> login(@RequestBody(required = false) Map<String, String> credentials,
+      HttpServletRequest request) {
     if (!authService.isEnabled()) {
       return ResponseEntity.ok(Map.of("token", ""));
     }
@@ -68,7 +72,14 @@ public class AuthController {
     final String username = credentials == null ? null : credentials.get("username");
     final String password = credentials == null ? null : credentials.get("password");
 
-    if (!authService.authenticate(username, password)) {
+    final AuthService.LoginResult result = authService.login(username, password, request.getRemoteAddr());
+
+    if (result == AuthService.LoginResult.BLOCKED) {
+      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+          .header(HttpHeaders.RETRY_AFTER, String.valueOf(AuthService.RETRY_AFTER_SECONDS))
+          .body(Map.of("error", "too many failed logins"));
+    }
+    if (result == AuthService.LoginResult.REJECTED) {
       // The same response for an unknown user and a wrong password, so neither can be probed for.
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "invalid credentials"));
     }

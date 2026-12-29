@@ -268,7 +268,7 @@ Add the CamelBee core dependency:
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-core</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </dependency>
 ```
 
@@ -318,7 +318,7 @@ Add the CamelBee core dependency. `spring-boot-starter-web` and `camel-spring-bo
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </dependency>
 <!-- supplied by your application, at your versions -->
 <dependency>
@@ -391,7 +391,7 @@ Add the CamelBee core dependency, together with `camel-platform-http-main` (Came
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -454,7 +454,7 @@ camel.server.port = 8080
 Camel K runs integrations on the **Camel Quarkus** runtime, but pins an older Camel than this project's main build (Camel 4.8.5 vs 4.22). Use `camelbee-quarkus-core-camelk` — the same sources built against Camel K's baseline. Declare everything in your integration file's modeline (the core's CDI beans are auto-discovered because the jar ships a Jandex index):
 
 ```java
-// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:4.2.1
+// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:4.2.2
 // camel-k: dependency=camel:direct
 // camel-k: dependency=camel:log
 // camel-k: build-property=camelbee.context-enabled=true
@@ -503,7 +503,7 @@ public class YourRoute extends RouteBuilder {
 > |---|---|
 > | `camelbee-springboot-starter` | Spring Boot 4.1.3 · Camel 4.22.2 |
 > | `camelbee-standalone-starter` | Camel 4.22.2 |
-> | `camelbee-quarkus-starter` | Quarkus 3.40.2 · Camel 4.22.2 (the platform decides the Camel version) |
+> | `camelbee-quarkus-starter` | Quarkus 3.40.2.1 · Camel 4.22.2 (the platform decides the Camel version) |
 >
 > All three starters use the same Camel version: the one the Quarkus platform ships. A new Camel release reaches CamelBee when Quarkus adopts it, typically a few weeks after Camel publishes it.
 >
@@ -522,7 +522,7 @@ Only suitable for new projects without an existing parent POM. The starters are 
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-starter</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </parent>
 ```
 
@@ -570,7 +570,7 @@ quarkus:
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-starter</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </parent>
 ```
 
@@ -631,7 +631,7 @@ public class YourApplication {
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-starter</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </parent>
 ```
 
@@ -698,7 +698,7 @@ provided `pom-custom.xml` and add it as a dependency.
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-core-custom</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </dependency>
 ```
 
@@ -743,7 +743,7 @@ quarkus:
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core-custom</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </dependency>
 ```
 
@@ -801,7 +801,7 @@ public class YourApplication {
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core-custom</artifactId>
-  <version>4.2.1</version>
+  <version>4.2.2</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -858,11 +858,12 @@ started; nothing else has to be set. Same names on all runtimes — `camelbee.*`
 | `camelbee.masked-keys` | *(19 built-in keys)* | Comma-separated list that **replaces** the built-in one, rather than adding to it: `password, passwd, secret, token, authorization, auth, apikey, accesskey, privatekey, credential, creditcard, cardnumber, cardno, cvv, cvc, iban, ssn, pin, otp`. A key is matched whole-word and separator-insensitively, so `apikey` covers `X-Api-Key`, `api_key` and `apiKey`, and `userPassword` is caught by `password` - but `shipping` is not caught by `pin`. |
 | `camelbee.auth-enabled` | `true` | Requires a login for the UI and REST API. Leave on outside a laptop. |
 | `camelbee.username` | `camelbee` | Login user when authentication is on. |
-| `camelbee.password` | *(none)* | Login password. Set it, or via `CAMELBEE_PASSWORD`. No default — auth cannot be used until it is set. |
+| `camelbee.password` | *(none)* | Login password. Set it, or via `CAMELBEE_PASSWORD`. Blank means one is generated at startup and logged. Use a long random one: whoever gets hold of a token can test passwords against it offline. |
 | `camelbee.session-timeout` | `120000` | Milliseconds a UI session stays valid. |
 | `camelbee.logging-enabled` | `false` | Structured request/response logging alongside tracing. |
 | `camelbee.metrics-enabled` | `true` | Standalone only — exposes the Prometheus scrape on the management server. |
 | `camelbee.cors-allowed-origin` | *(none)* | Standalone only — allows a browser origin other than the app's own. |
+| `camelbee.cors.origins` | *(none)* | Spring Boot only — comma-separated browser origins other than the app's own. On Quarkus, use `quarkus.http.cors.*` and add `X-CamelBee-Token` to `quarkus.http.cors.exposed-headers`. |
 
 JWT validation for **your own** routes is a separate, optional module with its own
 `camelbee.security.*` properties — see the [security README](security/README.md).
@@ -893,6 +894,11 @@ recorded*, authentication governs *who may read it* — you want both.
 | `camelbee.username` | `camelbee` | The login name. Not a secret. |
 | `camelbee.password` | *(generated)* | Blank means one is generated at startup and written to the log. |
 | `camelbee.session-timeout` | `120000` (2 min) | Idle window. Each request re-issues the token, so an active session never expires and an abandoned one does. |
+
+**Five wrong passwords from one address block its logins for a minute** (HTTP 429). Behind a proxy that
+hides client addresses, everyone shares that wait. Sessions that are already open are not affected.
+If your application trusts forwarded headers, make sure the proxy **overwrites** `X-Forwarded-For`
+rather than adding to it; otherwise a caller can invent a new address for every attempt.
 
 **There is deliberately no default password.** A documented default protects nobody while looking as
 though it does, so with none configured CamelBee generates one per start and logs it:

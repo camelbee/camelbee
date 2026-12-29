@@ -17,12 +17,14 @@
 package org.camelbee.security;
 
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import javax.crypto.Mac;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +56,19 @@ public class AuthService {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
 
+  /** How a login attempt ended. */
+  public enum LoginResult {
+    ACCEPTED, REJECTED,
+    /** Too many failures from this client; the credentials were not looked at. */
+    BLOCKED
+  }
+
+  /** What a blocked client is told to wait, for the {@code Retry-After} header. */
+  public static final long RETRY_AFTER_SECONDS = LoginThrottle.WAIT_MILLIS / 1000;
+
+  /** The OWASP recommendation for PBKDF2 with HMAC-SHA256; runs once, at startup. */
+  private static final int KEY_ITERATIONS = 600_000;
+
   private static final String HMAC_ALGORITHM = "HmacSHA256";
 
   /** Separates the payload from its signature. Not valid base64url, so it cannot occur in either. */
@@ -73,6 +88,7 @@ public class AuthService {
   private final String password;
   private final long sessionTimeoutMillis;
   private final byte[] signingKey;
+  private final LoginThrottle throttle = new LoginThrottle();
 
   /**
    * Constructor.
@@ -112,7 +128,7 @@ public class AuthService {
       this.password = password;
     }
 
-    this.signingKey = deriveKey(this.password);
+    this.signingKey = deriveKey(this.username, this.password);
   }
 
   /** A service that lets everything through, for {@code camelbee.auth-enabled=false}. */
@@ -141,6 +157,35 @@ public class AuthService {
     // Constant-time on both, so neither the name nor the password leaks through response timing.
     return constantTimeEquals(username, candidateUser)
         && constantTimeEquals(password, candidatePassword);
+  }
+
+  /**
+   * Checks a login and limits how often one client can get it wrong.
+   *
+   * @param candidateUser     the supplied user name.
+   * @param candidatePassword the supplied password.
+   * @param client            the address the attempt came from, or null when unknown.
+   * @return how it ended.
+   */
+  public LoginResult login(String candidateUser, String candidatePassword, String client) {
+    return login(candidateUser, candidatePassword, client, System.currentTimeMillis());
+  }
+
+  LoginResult login(String candidateUser, String candidatePassword, String client, long now) {
+    final String key = LoginThrottle.keyOf(client);
+    // One step, or a burst of parallel attempts would all be checked before the first one is counted.
+    synchronized (throttle) {
+      if (throttle.isBlocked(key, now)) {
+        return LoginResult.BLOCKED;
+      }
+      if (authenticate(candidateUser, candidatePassword)) {
+        throttle.succeeded(key);
+        return LoginResult.ACCEPTED;
+      }
+      throttle.failed(key, now);
+    }
+    LOGGER.warn("CamelBee: failed login from {}", key);
+    return LoginResult.REJECTED;
   }
 
   /**
@@ -227,16 +272,19 @@ public class AuthService {
   /**
    * Derives the signing key from the password, so replicas agree without another property.
    *
-   * <p>Salted so the key is not simply the digest of the password: it is never transmitted, but a
-   * bare SHA-256 of a password is a value worth not producing.
+   * <p>Deliberately slow. Anyone holding a token can test passwords against its signature without
+   * contacting the application, so each guess has to cost something. The salt is fixed because every
+   * replica must reach the same key; a long random password remains the real protection.
    */
-  private static byte[] deriveKey(String password) {
+  private static byte[] deriveKey(String username, String password) {
+    final byte[] salt = ("camelbee-session-v2:" + username).getBytes(StandardCharsets.UTF_8);
+    final PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, KEY_ITERATIONS, 256);
     try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      digest.update("camelbee-session-v1".getBytes(StandardCharsets.UTF_8));
-      return digest.digest(password.getBytes(StandardCharsets.UTF_8));
-    } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 unavailable", e);
+      return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+    } catch (GeneralSecurityException e) {
+      throw new IllegalStateException("PBKDF2WithHmacSHA256 unavailable", e);
+    } finally {
+      spec.clearPassword();
     }
   }
 

@@ -17,6 +17,7 @@
 package org.camelbee.security;
 
 import io.quarkus.vertx.http.runtime.filters.Filters;
+import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
@@ -36,8 +37,13 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class CamelBeeAuthFilter {
 
-  /** Runs before the handlers it protects; higher priority means earlier in Quarkus filters. */
-  private static final int PRIORITY = 400;
+  /**
+   * Runs before the handlers it protects; higher priority means earlier in Quarkus filters. Just
+   * below the 300 of Quarkus' own CORS filter, which has to answer a browser's preflight request -
+   * that never carries a token - and add its headers to a 401. It only acts when the application
+   * turns on {@code quarkus.http.cors}.
+   */
+  private static final int PRIORITY = 290;
 
   @Inject
   AuthService authService;
@@ -48,11 +54,23 @@ public class CamelBeeAuthFilter {
    * @param filters the Quarkus filter registry.
    */
   public void register(@Observes Filters filters) {
+    // Creates the service now: deriving its key is slow, and the first request runs on the event loop.
+    authService.isEnabled();
     filters.register(this::filter, PRIORITY);
   }
 
+  /**
+   * Whether the request has to carry a token.
+   *
+   * <p>Anything that is not a plain path is treated as protected.
+   */
+  private static boolean needsToken(HttpServerRequest request) {
+    final String target = request.uri();
+    return target == null || !target.startsWith("/") || AuthPaths.isProtected(request.path());
+  }
+
   void filter(RoutingContext ctx) {
-    if (!authService.isEnabled() || !AuthPaths.isProtected(ctx.request().path())) {
+    if (!authService.isEnabled() || !needsToken(ctx.request())) {
       ctx.next();
       return;
     }

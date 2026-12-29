@@ -203,4 +203,40 @@ class AuthServiceTest {
     assertThat(auth.authenticate("anyone", "anything")).isTrue();
     assertThat(auth.verifyAndRefresh(null)).isPresent();
   }
+
+  @Test
+  @DisplayName("five wrong passwords make that client wait a minute, and only that client")
+  void throttlesOneClient() {
+    AuthService service = new AuthService(true, "camelbee", "s3cret", 60_000);
+    for (int i = 0; i < 5; i++) {
+      assertThat(service.login("camelbee", "wrong", "10.0.0.1", 1_000)).isEqualTo(AuthService.LoginResult.REJECTED);
+    }
+    assertThat(service.login("camelbee", "s3cret", "10.0.0.1", 60_999)).isEqualTo(AuthService.LoginResult.BLOCKED);
+    assertThat(service.login("camelbee", "s3cret", "10.0.0.2", 1_000)).isEqualTo(AuthService.LoginResult.ACCEPTED);
+    assertThat(service.login("camelbee", "s3cret", null, 1_000)).isEqualTo(AuthService.LoginResult.ACCEPTED);
+    assertThat(service.login("camelbee", "s3cret", "10.0.0.1", 61_000)).isEqualTo(AuthService.LoginResult.ACCEPTED);
+  }
+
+  @Test
+  @DisplayName("a correct login clears earlier mistakes")
+  void successResetsTheCount() {
+    AuthService service = new AuthService(true, "camelbee", "s3cret", 60_000);
+    for (int round = 0; round < 3; round++) {
+      for (int i = 0; i < 4; i++) {
+        assertThat(service.login("camelbee", "wrong", "10.0.0.1", 1_000)).isEqualTo(AuthService.LoginResult.REJECTED);
+      }
+      assertThat(service.login("camelbee", "s3cret", "10.0.0.1", 1_000)).isEqualTo(AuthService.LoginResult.ACCEPTED);
+    }
+  }
+
+  @Test
+  @DisplayName("IPv6 clients are counted per /64 network, and any other text is kept short")
+  void clientKeys() {
+    assertThat(LoginThrottle.keyOf("2001:db8:1:2::1")).isEqualTo(LoginThrottle.keyOf("2001:db8:1:2:ffff::9"))
+        .isNotEqualTo(LoginThrottle.keyOf("2001:db8:1:3::1"));
+    assertThat(LoginThrottle.keyOf("10.0.0.1")).isEqualTo("10.0.0.1");
+    assertThat(LoginThrottle.keyOf(null)).isEqualTo("unknown");
+    assertThat(LoginThrottle.keyOf("not:an:address")).isEqualTo("not:an:address");
+    assertThat(LoginThrottle.keyOf("x".repeat(5_000))).hasSize(64);
+  }
 }

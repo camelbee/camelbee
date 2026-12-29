@@ -24,10 +24,11 @@ export function LoginScreen() {
     try {
       const { token } = await login(username, password);
       setToken(token);
-    } catch {
+    } catch (e) {
       // Deliberately not distinguishing a wrong user from a wrong password: the server does not
       // either, and repeating that here is what keeps it un-probeable.
-      setError('Invalid username or password.');
+      const tooMany = e instanceof Error && e.message.startsWith('429');
+      setError(tooMany ? 'Too many failed logins. Try again in a minute.' : 'Invalid username or password.');
     } finally {
       setBusy(false);
     }

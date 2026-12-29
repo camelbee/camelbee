@@ -153,6 +153,7 @@ class CamelBeeHttpEndpointsAuthTest {
     when(routingContext.body()).thenReturn(requestBody);
     when(requestBody.asString()).thenReturn("{\"username\":\"camelbee\",\"password\":\"" + PASSWORD + "\"}");
 
+    when(request.getHeader("Content-Type")).thenReturn("application/json");
     endpoints.login(routingContext);
 
     ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
@@ -171,6 +172,7 @@ class CamelBeeHttpEndpointsAuthTest {
     when(routingContext.body()).thenReturn(requestBody);
     when(requestBody.asString()).thenReturn("{\"username\":\"camelbee\",\"password\":\"wrong\"}");
 
+    when(request.getHeader("Content-Type")).thenReturn("application/json");
     endpoints.login(routingContext);
 
     verify(response).setStatusCode(401);
@@ -182,6 +184,7 @@ class CamelBeeHttpEndpointsAuthTest {
     when(routingContext.body()).thenReturn(requestBody);
     when(requestBody.asString()).thenReturn("not json at all");
 
+    when(request.getHeader("Content-Type")).thenReturn("application/json");
     endpoints.login(routingContext);
 
     verify(response).setStatusCode(401);

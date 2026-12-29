@@ -25,6 +25,7 @@ import org.camelbee.constants.CamelBeeConstants;
 import org.camelbee.debugger.model.route.CamelBeeContext;
 import org.camelbee.debugger.model.route.CamelRoute;
 import org.camelbee.debugger.service.RouteContextService;
+import org.camelbee.utils.JvmArguments;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
  * ContextController exposes routes topology and messages with version control.
  */
 @RestController
-@CrossOrigin(origins = {"${camelbee.cors.origins:https://www.camelbee.io,http://localhost:8083}"})
+@CrossOrigin(origins = {"${camelbee.cors.origins:}"})
 @ConditionalOnProperty(value = "camelbee.context-enabled", havingValue = "true")
 public class ContextController {
 
@@ -69,8 +70,7 @@ public class ContextController {
 
     String camelVersion = camelContext.getVersion();
 
-    String jvmInputParameters = ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
-        .collect(Collectors.joining(", "));
+    String jvmInputParameters = JvmArguments.describe();
 
     String garbageCollectors = ManagementFactory.getGarbageCollectorMXBeans().stream().map(GarbageCollectorMXBean::getName)
         .collect(Collectors.joining(", "));

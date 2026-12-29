@@ -59,6 +59,16 @@ describe('LoginScreen', () => {
     expect(sessionStorage.getItem('camelbee.token')).toBeNull();
   });
 
+  it('says to wait after too many failed logins', async () => {
+    stubFetch(() => ({ ...unauthorized(), status: 429, statusText: 'Too Many Requests' }) as Response);
+    renderWithProviders(<LoginScreen />);
+
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Try again in a minute'));
+  });
+
   it('does not say which of the two was wrong', async () => {
     stubFetch(() => unauthorized());
     renderWithProviders(<LoginScreen />);

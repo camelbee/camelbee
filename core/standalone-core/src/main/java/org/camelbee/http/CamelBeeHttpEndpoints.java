@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.vertx.core.http.HttpMethod;
+import io.vertx.core.net.SocketAddress;
 import io.vertx.ext.web.RoutingContext;
 import io.vertx.ext.web.handler.BodyHandler;
 import io.vertx.ext.web.handler.CorsHandler;
@@ -28,6 +29,7 @@ import io.vertx.ext.web.handler.StaticHandler;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import org.apache.camel.CamelContext;
 import org.apache.camel.component.platform.http.main.ManagementHttpServer;
@@ -39,6 +41,7 @@ import org.camelbee.debugger.service.MessageService;
 import org.camelbee.debugger.service.RouteContextService;
 import org.camelbee.security.AuthService;
 import org.camelbee.tracers.TracerService;
+import org.camelbee.utils.JvmArguments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -270,8 +273,7 @@ public class CamelBeeHttpEndpoints {
 
     String framework = "%s - Camel %s".formatted(FRAMEWORK, camelVersion);
 
-    String jvmInputParameters = ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
-        .collect(Collectors.joining(", "));
+    String jvmInputParameters = JvmArguments.describe();
 
     String garbageCollectors = ManagementFactory.getGarbageCollectorMXBeans().stream()
         .map(GarbageCollectorMXBean::getName)
@@ -395,6 +397,14 @@ public class CamelBeeHttpEndpoints {
       return;
     }
 
+    // As on the other runtimes. A page on any site can send text/plain without asking first, and could
+    // use up this browser's login attempts that way.
+    final String contentType = ctx.request().getHeader("Content-Type");
+    if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("application/json")) {
+      ctx.response().setStatusCode(415).end();
+      return;
+    }
+
     String user = null;
     String pass = null;
     try {
@@ -406,7 +416,17 @@ public class CamelBeeHttpEndpoints {
       LOGGER.debug("CamelBee login: unreadable request body", e);
     }
 
-    if (!authService.authenticate(user, pass)) {
+    final SocketAddress address = ctx.request().remoteAddress();
+    final AuthService.LoginResult result = authService.login(user, pass, address == null ? null : address.hostAddress());
+
+    if (result == AuthService.LoginResult.BLOCKED) {
+      ctx.response().setStatusCode(429)
+          .putHeader("Retry-After", String.valueOf(AuthService.RETRY_AFTER_SECONDS))
+          .putHeader("Content-Type", "application/json")
+          .end("{\"error\":\"too many failed logins\"}");
+      return;
+    }
+    if (result == AuthService.LoginResult.REJECTED) {
       // Deliberately identical for an unknown user and a wrong password, and no timing difference:
       // AuthService compares both in constant time.
       ctx.response().setStatusCode(401)

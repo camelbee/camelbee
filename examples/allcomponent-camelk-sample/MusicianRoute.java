@@ -1,4 +1,4 @@
-// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:4.2.1
+// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:4.2.2
 // camel-k: dependency=camel:http
 // camel-k: dependency=camel:mock
 // camel-k: dependency=camel:seda

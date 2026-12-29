@@ -73,6 +73,7 @@ class CamelBeeAuthFilterTest {
   @DisplayName("a protected path without a token is rejected")
   void rejectsProtectedPathWithoutToken() {
     when(request.path()).thenReturn("/camelbee/routes");
+    when(request.uri()).thenReturn("/camelbee/routes");
     when(request.getHeader("Authorization")).thenReturn(null);
 
     filter.filter(ctx);
@@ -85,6 +86,7 @@ class CamelBeeAuthFilterTest {
   @DisplayName("the tracer endpoints are protected too - the API is not read-only")
   void rejectsTracerWithoutToken() {
     when(request.path()).thenReturn("/camelbee/tracer/status");
+    when(request.uri()).thenReturn("/camelbee/tracer/status");
     when(request.getHeader("Authorization")).thenReturn(null);
 
     filter.filter(ctx);
@@ -97,6 +99,7 @@ class CamelBeeAuthFilterTest {
   @DisplayName("a valid token passes and gets a refreshed one back")
   void acceptsValidToken() {
     when(request.path()).thenReturn("/camelbee/routes");
+    when(request.uri()).thenReturn("/camelbee/routes");
     when(request.getHeader("Authorization")).thenReturn("Bearer " + authService.issueToken());
 
     filter.filter(ctx);
@@ -109,6 +112,7 @@ class CamelBeeAuthFilterTest {
   @DisplayName("a tampered token is rejected")
   void rejectsTamperedToken() {
     when(request.path()).thenReturn("/camelbee/messages");
+    when(request.uri()).thenReturn("/camelbee/messages");
     when(request.getHeader("Authorization")).thenReturn("Bearer " + authService.issueToken() + "x");
 
     filter.filter(ctx);
@@ -125,6 +129,7 @@ class CamelBeeAuthFilterTest {
     for (String path : new String[]{"/camelbee/auth/login", "/camelbee/auth/status",
         "/camelbee/index.html", "/camelbee/"}) {
       when(request.path()).thenReturn(path);
+      when(request.uri()).thenReturn(path);
 
       filter.filter(ctx);
     }
@@ -138,6 +143,7 @@ class CamelBeeAuthFilterTest {
   void disabledFilterIsTransparent() {
     filter.authService = AuthService.disabled();
     when(request.path()).thenReturn("/camelbee/routes");
+    when(request.uri()).thenReturn("/camelbee/routes");
 
     filter.filter(ctx);
 
