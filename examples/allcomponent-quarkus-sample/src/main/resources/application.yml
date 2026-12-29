@@ -82,7 +82,8 @@ quarkus:
       json:
         enabled: true
         # MDC fields (transactionId, exchangeId, routeId, ...) at root level instead of in an "mdc" object
-        mdc-flat-fields: true
+        mdc:
+          flat-fields: true
         date-format: "yyyy-MM-dd HH:mm:ss"
         pretty-print: true
         exception-output-type: detailed-and-formatted

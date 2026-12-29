@@ -20,7 +20,7 @@ The recommended way for existing microservices. Add the CamelBee core library di
 > stay on an older stack.
 >
 > - **Camel 4.8+**
-> - **Spring Boot 3.3+** — whatever your Camel release pairs with (4.8 → 3.3, 4.16 → 3.5, 4.22 → 4.1)
+> - **Spring Boot 3.3+** — whatever your Camel release pairs with (4.8 → 3.3, 4.16 → 3.5, 4.22 → 4.1, 4.24 → 4.2)
 > - **JDK 17+**
 >
 > Below those, see [Option 3](#option-3-build-a-custom-core-library-custom-javacamel-versions).
@@ -31,7 +31,7 @@ Add the CamelBee core dependency. `spring-boot-starter-web` and `camel-spring-bo
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core</artifactId>
-  <version>4.2.1</version>
+  <version>4.3.0</version>
 </dependency>
 <!-- supplied by your application, at your versions -->
 <dependency>
@@ -105,7 +105,7 @@ Only suitable for new projects without an existing parent POM. Simply use `camel
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-starter</artifactId>
-  <version>4.2.1</version>
+  <version>4.3.0</version>
 </parent>
 ```
 
@@ -188,7 +188,7 @@ mvn -f pom-custom.xml clean install    # run in ./camelbee/core/springboot-core
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core-custom</artifactId>
-  <version>4.2.1</version>
+  <version>4.3.0</version>
 </dependency>
 ```
 

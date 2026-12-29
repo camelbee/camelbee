@@ -12,8 +12,25 @@ The two paths differ in **who decides the framework versions**:
 
 | | You get | Versions decided by | Use when |
 |---|---|---|---|
-| **Starter as parent** | Core + embedded UI + every required dependency, fully version-managed | **CamelBee** — Spring Boot 4.1 / Camel 4.22, standalone Camel 4.22, Quarkus 3.40 / Camel 4.22 | Starting a new project and happy on a current stack |
+| **Starter as parent** | Core + embedded UI + every required dependency, fully version-managed | **CamelBee** — Spring Boot 4.2 / Camel 4.24, standalone Camel 4.24, Quarkus 4.0 / Camel 4.24 | Starting a new project and happy on a current stack |
 | **Core as a dependency** | Just the library | **You** — framework deps are `provided`, so your BOM wins | You already have a parent POM, or you are on an older stack |
+
+> **Upgrading the Quarkus starter to 4.3.0?** It moves to Quarkus 4, which changes two things:
+>
+> - **JSON logging** now comes from Quarkus itself (`io.quarkus:quarkus-logging-json`), because the
+>   Quarkiverse extension does not run on Quarkus 4. Settings under `quarkus.log.json.*` are ignored;
+>   use `quarkus.log.console.json.*`:
+>
+>   | Before | Now |
+>   |---|---|
+>   | `quarkus.log.json.console.enabled` | `quarkus.log.console.json.enabled` |
+>   | `quarkus.log.json.fields.mdc.flat-fields` | `quarkus.log.console.json.mdc.flat-fields` |
+>   | `quarkus.log.json.fields.<field>.field-name` | `quarkus.log.console.json.key-overrides` |
+>   | `quarkus.log.json.fields.<field>.enabled=false` | `quarkus.log.console.json.excluded-keys` |
+> - **Jackson 3** replaces Jackson 2: packages move from `com.fasterxml.jackson` to `tools.jackson`
+>   (the annotations stay), and `ObjectMapperCustomizer` becomes `JsonMapperBuilderCustomizer`.
+>
+> To stay on Quarkus 3, use `camelbee-quarkus-core` as a dependency instead of the starter.
 
 > **Upgrading from an earlier CamelBee?** In 4.0.0 the cores moved their framework dependencies to
 > `provided` scope. That changes nothing for starter users — the starter declares those dependencies
@@ -32,7 +49,7 @@ Use the starter as your project's parent POM (suitable for new projects without 
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-starter</artifactId> <!-- or -springboot- / -standalone- -->
-  <version>4.2.1</version>
+  <version>4.3.0</version>
 </parent>
 ```
 
