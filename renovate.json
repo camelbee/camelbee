@@ -79,11 +79,11 @@
       "allowedVersions": "!/-jdk5$/"
     },
     {
-      "description": "jacoco-maven-plugin must match the org.jacoco version the io.quarkus:quarkus-jacoco extension bundles (0.8.15 on Quarkus 3.40.2). quarkus-jacoco records @QuarkusTest coverage with its own jacoco runtime into target/jacoco.exec; when the plugin's report/check runs a newer jacoco, that data is silently dropped. With 0.8.16, security/quarkus-security fell from ~91% to 19% line coverage (every @QuarkusTest-exercised class at 0 lines) and failed the 0.80 gate, though all tests passed (2026-11-11). Affects security/quarkus-security and starters/camelbee-quarkus-starter. Raise the cap only together with a quarkus.platform.version bump whose quarkus-jacoco pulls the newer org.jacoco (check with 'mvn dependency:tree -pl security/quarkus-security -Dincludes=org.jacoco').",
+      "description": "jacoco-maven-plugin must match the org.jacoco version the io.quarkus:quarkus-jacoco extension bundles (0.8.16 on Quarkus 4.0.2). quarkus-jacoco records @QuarkusTest coverage with its own jacoco runtime into target/jacoco.exec; when the plugin's report/check runs a newer jacoco, that data is silently dropped. With 0.8.16, security/quarkus-security fell from ~91% to 19% line coverage (every @QuarkusTest-exercised class at 0 lines) and failed the 0.80 gate, though all tests passed (2026-11-11). Affects security/quarkus-security and starters/camelbee-quarkus-starter. Raise the cap only together with a quarkus.platform.version bump whose quarkus-jacoco pulls the newer org.jacoco (check with 'mvn dependency:tree -pl security/quarkus-security -Dincludes=org.jacoco').",
       "matchPackageNames": [
         "org.jacoco:jacoco-maven-plugin"
       ],
-      "allowedVersions": "<0.8.16"
+      "allowedVersions": "<=0.8.16"
     },
     {
       "description": "Avro is capped below 1.12.2 on purpose. 1.12.2 added org.apache.avro.util.ClassSecurityValidator to ClassUtils.forName, which SpecificDatumReader.setSchema reaches via SpecificData.getClass. Its default trust list is JDK scalars only, so camel-avro's data format throws SecurityException on every generated record class ('Forbidden <pkg>.Order! This class is not trusted to be included in Avro schemas'). Archetype scenario 9 caught it: all 28 springboot avro variants failed while quarkus passed on 1.12.1 from the platform BOM. 1.12.1 is the only version with both the Utf8.compareSequences the generated code needs (1.12.0, which apicurio-registry-serdes-avro-serde pulls transitively, lacks it) and no validator. Lifting this cap is not a renovate.json edit: adopting 1.12.2+ means setting org.apache.avro.SERIALIZABLE_CLASSES / SERIALIZABLE_PACKAGES in every generated microservice before the data format initialises. The runtime and the codegen plugin are grouped so they can never drift apart - dependencies/springboot/pom.xml requires avro.version to match avro-maven-plugin.version.",
@@ -95,10 +95,10 @@
       "allowedVersions": "<1.12.2"
     },
     {
-      "description": "Quarkus langchain4j-bom must EQUAL the langchain4j-core version quarkus-camel-bom pins (1.19.7 on platform 3.40.2), not merely stay below the next minor. Ahead of it, every Quarkus LANGCHAIN4JAGENT/EMBEDDING project dies at boot with NoClassDefFoundError dev/langchain4j/internal/ProviderJsonSpec. The cap was '<1.20.0' until 2026-11-14, which let a 1.19.6 patch PR through; it is now an exact ceiling. Raise it only together with a quarkus.platform.version bump, to the langchain4j-core version in quarkus-camel-bom-<version>.pom.",
+      "description": "Quarkus langchain4j-bom must EQUAL the langchain4j-core version quarkus-camel-bom pins (1.24.0 on platform 4.0.2), not merely stay below the next minor. Ahead of it, every Quarkus LANGCHAIN4JAGENT/EMBEDDING project dies at boot with NoClassDefFoundError dev/langchain4j/internal/ProviderJsonSpec. The cap was '<1.20.0' until 2026-11-14, which let a 1.19.6 patch PR through; it is now an exact ceiling. Raise it only together with a quarkus.platform.version bump, to the langchain4j-core version in quarkus-camel-bom-<version>.pom.",
       "matchFileNames": ["dependencies/quarkus/pom.xml"],
       "matchPackageNames": ["dev.langchain4j:langchain4j-bom"],
-      "allowedVersions": "<=1.19.7"
+      "allowedVersions": "<=1.24.0"
     },
     {
       "description": "cxf-xjc-plugin, cxf-xjc-dv, cxf-xjc-ts and cxf-xjc-runtime are released together as Apache CXF xjc-utils and must stay on one version (generated microservices run the plugin with the dv/ts extensions and the runtime on the classpath). Separate PRs for them conflicted on adjacent lines in parent/pom.xml (2026-12-03), so they are grouped. cxf-codegen-plugin is not in this group: it follows the CXF runtime (cxf-core) release line instead.",
@@ -110,13 +110,13 @@
       ]
     },
     {
-      "description": "kotlin-reflect (pinned in dependencies/quarkus/pom.xml for native compilation of the JMS component) must stay on the kotlin-stdlib minor line the Quarkus platform manages (2.4.x: quarkus-bom 3.40.2 pins kotlin-stdlib 2.4.10). kotlin-reflect calls into kotlin-stdlib internals, so a newer minor (2.5.0 PR, 2026-12-03) over the platform's older stdlib risks NoSuchMethodError, and only native builds of generated microservices would show it - no test here covers that. Raise the cap only together with a quarkus.platform.version bump whose quarkus-bom moves kotlin-stdlib to the new minor.",
+      "description": "kotlin-reflect (pinned in dependencies/quarkus/pom.xml for native compilation of the JMS component) must stay on the kotlin-stdlib minor line the Quarkus platform manages (2.4.x: quarkus-bom 4.0.2 pins kotlin-stdlib 2.4.20). kotlin-reflect calls into kotlin-stdlib internals, so a newer minor (2.5.0 PR, 2026-12-03) over the platform's older stdlib risks NoSuchMethodError, and only native builds of generated microservices would show it - no test here covers that. Raise the cap only together with a quarkus.platform.version bump whose quarkus-bom moves kotlin-stdlib to the new minor.",
       "matchFileNames": ["dependencies/quarkus/pom.xml"],
       "matchPackageNames": ["org.jetbrains.kotlin:kotlin-reflect"],
       "allowedVersions": "<2.5.0"
     },
     {
-      "description": "Jackson is held to the jackson2-version that the Camel release we build on manages (camel-parent-<camel.version>.pom; 2.22.1 on Camel 4.22.1). shared-core pins jackson-annotations and standalone pins jackson-datatype-jsr310 only to line them up with the jackson-databind Camel brings (see the comments in core/shared-core/pom.xml and dependencies/standalone/pom.xml); a Renovate bump of either one alone (2.23, 2026-11-14) runs them ahead of databind, the exact mismatch the pin exists to prevent. New Jackson releases show up on the Dependency Dashboard only. Do not tick them on their own: when the Camel rule above moves to a newer Camel, move both properties to that Camel's jackson2-version (same major.minor) in the same change. Quarkus's own jackson (2.21.x from quarkus-bom) is managed by the platform and not touched here.",
+      "description": "Jackson is held to the jackson2-version that the Camel release we build on manages (camel-parent-<camel.version>.pom; 2.23.0 on Camel 4.24.0). shared-core pins jackson-annotations and standalone pins jackson-datatype-jsr310 only to line them up with the jackson-databind Camel brings (see the comments in core/shared-core/pom.xml and dependencies/standalone/pom.xml); a Renovate bump of either one alone (2.23, 2026-11-14) runs them ahead of databind, the exact mismatch the pin exists to prevent. New Jackson releases show up on the Dependency Dashboard only. Do not tick them on their own: when the Camel rule above moves to a newer Camel, move both properties to that Camel's jackson2-version (same major.minor) in the same change. Quarkus's own jackson (2.21.x from quarkus-bom) is managed by the platform and not touched here.",
       "groupName": "Jackson (held to Camel's jackson2-version)",
       "matchPackageNames": [
         "com.fasterxml.jackson.core:**",
@@ -125,24 +125,24 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Spring Boot is held to the 4.1.x line that camel-spring-boot-bom is built on (camel-parent-<camel.version>.pom spring-boot-version: 4.1.1 on Camel 4.22.1, and still 4.1.1 on 4.23.0). Spring Boot 4.2.0 (2026-11-20) moves to Spring Framework 7.1 and micrometer 1.18, a stack no Camel release has been tested on. Lift this cap (and the three Spring Boot 4.2 companion rules below) only when the Camel version the Quarkus platform ships manages spring-boot-version 4.2.x, as part of that Camel bump.",
+      "description": "Spring Boot is held to the 4.2.x line that camel-spring-boot-bom is built on (camel-parent-<camel.version>.pom spring-boot-version: 4.2.0 on Camel 4.24.0). Lift this cap (and the three companion rules below) only when the Camel version the Quarkus platform ships manages the next Spring Boot minor, as part of that Camel bump.",
       "matchPackageNames": ["org.springframework.boot:**"],
-      "allowedVersions": "<4.2.0"
+      "allowedVersions": "<4.3.0"
     },
     {
-      "description": "Spring Cloud 2026.0.x is the release train for Spring Boot 4.2; 2025.1.x pairs with the 4.1 line we are held to (see the Spring Boot rule above). Lift together with it.",
+      "description": "Spring Cloud 2026.0.x is the release train for the Spring Boot 4.2 line we are held to (see the Spring Boot rule above). Lift together with it.",
       "matchPackageNames": ["org.springframework.cloud:spring-cloud-dependencies"],
-      "allowedVersions": "<2026.0.0"
+      "allowedVersions": "<2026.1.0"
     },
     {
-      "description": "Spring AI 2.1.x is built against Spring Boot 4.2.0 (its poms reference spring-boot 4.2.0; 2.0.2 used 4.1.2). Held with the Spring Boot rule above; lift together with it.",
+      "description": "Spring AI 2.1.x is built against Spring Boot 4.2. Held with the Spring Boot rule above; lift together with it.",
       "matchPackageNames": ["org.springframework.ai:spring-ai-bom"],
-      "allowedVersions": "<2.1.0"
+      "allowedVersions": "<2.2.0"
     },
     {
-      "description": "Standalone's micrometer-registry-prometheus is held to the 1.17.x line that Camel 4.22.1 (camel-parent micrometer-version 1.17.1) and Spring Boot 4.1 (1.17.2) manage. 1.18 arrives with Spring Boot 4.2; lift together with the Spring Boot rule above.",
+      "description": "Standalone's micrometer-registry-prometheus is held to the 1.18.x line that Camel 4.24.0 (camel-parent micrometer-version 1.18.0) and Spring Boot 4.2 manage. Lift together with the Spring Boot rule above.",
       "matchPackageNames": ["io.micrometer:**"],
-      "allowedVersions": "<1.18.0"
+      "allowedVersions": "<1.19.0"
     },
     {
       "description": "Notify only. A new camel-k-runtime release appears as an unchecked box on the Dependency Dashboard and creates no branch or PR until someone ticks it. Ticking it is not the fix: re-read a live operator with 'kubectl get camelcatalog -o jsonpath={.items[0].spec.runtime.metadata}' and update the comment block AND quarkus.version / camel-quarkus.version together in one hand-written PR.",

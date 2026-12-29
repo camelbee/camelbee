@@ -18,8 +18,6 @@ package org.camelbee;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -36,6 +34,9 @@ import java.util.Map;
 import org.apache.camel.ProducerTemplate;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.quarkus.test.CamelQuarkusTestSupport;
+import org.apache.camel.util.json.JsonArray;
+import org.apache.camel.util.json.JsonObject;
+import org.apache.camel.util.json.Jsoner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -85,7 +86,6 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
   }
 
   private static final String SECRET = "must-not-be-traced";
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   private static final HttpClient HTTP = HttpClient.newBuilder()
       .connectTimeout(Duration.ofSeconds(5)).build();
@@ -153,12 +153,13 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
     post("/camelbee/tracer/filter", "text/plain", filter);
   }
 
-  private List<JsonNode> tracedMessages() throws Exception {
+  private List<JsonObject> tracedMessages() throws Exception {
     HttpResponse<String> response = get("/camelbee/messages?index=0&addVersion=-1&resetVersion=-1");
     assertThat(response.statusCode()).isEqualTo(200);
 
-    List<JsonNode> messages = new ArrayList<>();
-    MAPPER.readTree(response.body()).get("messages").forEach(messages::add);
+    List<JsonObject> messages = new ArrayList<>();
+    JsonArray served = (JsonArray) ((JsonObject) Jsoner.deserialize(response.body())).get("messages");
+    served.forEach(message -> messages.add((JsonObject) message));
     return messages;
   }
 
@@ -175,10 +176,10 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
     HttpResponse<String> response = get("/camelbee/routes");
 
     assertThat(response.statusCode()).isEqualTo(200);
-    JsonNode topology = MAPPER.readTree(response.body());
+    JsonObject topology = (JsonObject) Jsoner.deserialize(response.body());
 
-    assertThat(topology.get("framework").asText()).isNotBlank();
-    assertThat(topology.get("camelVersion").asText()).isNotBlank();
+    assertThat(topology.getString("framework")).isNotBlank();
+    assertThat(topology.getString("camelVersion")).isNotBlank();
     assertThat(topology.toString()).contains("apiTestRoute").contains("apiTappedRoute");
   }
 
@@ -188,20 +189,19 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
     producerTemplate.sendBody("direct:apiTest", "{\"id\":\"order-1\"}");
     Thread.sleep(400);
 
-    List<JsonNode> messages = tracedMessages();
+    List<JsonObject> messages = tracedMessages();
     assertThat(messages).isNotEmpty();
 
     // the field only exists if the whole tracer chain ran under Spring's wiring
     assertThat(messages).anySatisfy(m -> {
-      JsonNode parent = m.get("parentExchangeId");
-      assertThat(parent != null && !parent.isNull()).isTrue();
+      assertThat(m.getString("parentExchangeId")).isNotNull();
     });
 
     // an exchange is never its own parent, which is how the correlation bug showed up
     messages.forEach(m -> {
-      JsonNode parent = m.get("parentExchangeId");
-      if (parent != null && !parent.isNull()) {
-        assertThat(parent.asText()).isNotEqualTo(m.get("exchangeId").asText());
+      String parent = m.getString("parentExchangeId");
+      if (parent != null) {
+        assertThat(parent).isNotEqualTo(m.getString("exchangeId"));
       }
     });
   }
@@ -227,7 +227,7 @@ class CamelBeeHttpApiIntegrationTest extends CamelQuarkusTestSupport {
     producerTemplate.sendBody("direct:apiTest", "{\"note\":\"" + "x".repeat(2000) + "\"}");
     Thread.sleep(400);
 
-    List<JsonNode> messages = tracedMessages();
+    List<JsonObject> messages = tracedMessages();
 
     assertThat(messages).isNotEmpty();
     assertThat(messages.toString())

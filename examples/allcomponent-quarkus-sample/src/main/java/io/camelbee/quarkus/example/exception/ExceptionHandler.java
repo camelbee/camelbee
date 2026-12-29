@@ -16,13 +16,13 @@
 
 package io.camelbee.quarkus.example.exception;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.camel.builder.DeadLetterChannelBuilder;
 import org.apache.camel.builder.RouteBuilder;
-import org.apache.camel.component.jackson.JacksonDataFormat;
+import org.apache.camel.component.jackson3.JacksonDataFormat;
 import org.camelbee.config.CamelBeeRouteConfigurer;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Global Error Handler.

@@ -72,13 +72,12 @@
 			<artifactId>camel-quarkus-microprofile-health</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>io.quarkiverse.loggingjson</groupId>
+			<groupId>io.quarkus</groupId>
 			<artifactId>quarkus-logging-json</artifactId>
-			<version>${quarkus-logging-json.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>io.quarkus</groupId>
-			<artifactId>quarkus-junit5</artifactId>
+			<artifactId>quarkus-junit</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -88,7 +87,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.apache.camel.quarkus</groupId>
-			<artifactId>camel-quarkus-junit5</artifactId>
+			<artifactId>camel-quarkus-junit</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>

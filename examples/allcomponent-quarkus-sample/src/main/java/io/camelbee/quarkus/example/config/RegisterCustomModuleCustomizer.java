@@ -1,30 +1,28 @@
 package io.camelbee.quarkus.example.config;
 
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.fasterxml.jackson.module.paramnames.ParameterNamesModule;
-import io.quarkus.jackson.ObjectMapperCustomizer;
+import io.quarkus.jackson.JsonMapperBuilderCustomizer;
 import jakarta.inject.Singleton;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Quarkus Camel ObjectMapperCustomizer.
+ * Customizes the Jackson 3 mapper Quarkus builds. The java.time and parameter-names modules that
+ * Jackson 2 needed registered here are part of Jackson 3 itself.
  */
 @Singleton
-public class RegisterCustomModuleCustomizer implements ObjectMapperCustomizer {
+public class RegisterCustomModuleCustomizer implements JsonMapperBuilderCustomizer {
 
   /**
    * Customize the mapper.
    *
-   * @param mapper the mapper
+   * @param builder the mapper builder
    */
-  public void customize(ObjectMapper mapper) {
-    mapper.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-    mapper.registerModule(new JavaTimeModule());
-    mapper.registerModule(new ParameterNamesModule());
-    mapper.setSerializationInclusion(Include.NON_NULL);
-    mapper.enable(SerializationFeature.INDENT_OUTPUT);
+  @Override
+  public void customize(JsonMapper.Builder builder) {
+    builder.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .changeDefaultPropertyInclusion(inclusion -> inclusion.withValueInclusion(Include.NON_NULL))
+        .enable(SerializationFeature.INDENT_OUTPUT);
   }
 }

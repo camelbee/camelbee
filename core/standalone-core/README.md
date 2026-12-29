@@ -18,7 +18,7 @@ There are three ways to integrate CamelBee into your standalone Camel project:
 > it is the same library, and the version floors below apply to it.
 
 ### Option 1: Use CamelBee Starter as Parent (Recommended)
-> **What you get.** The starter pins the whole stack — Camel **4.22.0** — and overriding it is not
+> **What you get.** The starter pins the whole stack — Camel **4.24.0** — and overriding it is not
 > supported. That is the trade-off against
 > [Option 2](#option-2-add-the-core-library-as-a-dependency): the starter decides your Camel version,
 > so your stack moves when CamelBee releases.

@@ -16,7 +16,6 @@
 
 package org.camelbee.debugger.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -44,6 +43,8 @@ import org.apache.camel.model.RouteDefinition;
 import org.apache.camel.model.RoutingSlipDefinition;
 import org.apache.camel.model.ToDefinition;
 import org.apache.camel.model.ToDynamicDefinition;
+import org.apache.camel.util.json.DeserializationException;
+import org.apache.camel.util.json.Jsoner;
 import org.camelbee.config.PropertyResolver;
 import org.camelbee.debugger.model.route.CamelRoute;
 import org.camelbee.debugger.model.route.CamelRouteOutput;
@@ -54,6 +55,7 @@ import org.slf4j.LoggerFactory;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
+import org.yaml.snakeyaml.reader.UnicodeReader;
 
 /**
  * RouteContextService.
@@ -97,9 +99,6 @@ public class RouteContextService {
   private static final Pattern WINDOWS_DRIVE_PATTERN = Pattern.compile("^/[A-Za-z]:");
 
   private static final Pattern LEADING_SLASHES_PATTERN = Pattern.compile("^/{2,}");
-
-  /** Reused: an ObjectMapper is expensive to build and this one is only ever asked to read. */
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
   private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{(.*?)}}");
 
@@ -593,13 +592,17 @@ public class RouteContextService {
   }
 
   /**
-   * Reads the spec as plain maps rather than as a JsonNode tree, so both formats are walked by the
+   * Reads the spec as plain maps so both formats are walked by the
    * one {@link #collectOperationIds} implementation. Two walkers over the same structure had already
    * drifted apart on how they type-check an operationId.
+   *
+   * <p>Parsed with Camel's own JSON reader, not Jackson: Quarkus 4 ships only Jackson 3 and the other
+   * runtimes still ship Jackson 2, so neither package exists on all of them. UnicodeReader, because
+   * unlike Jackson that reader does not skip a byte order mark.
    */
-  private List<String> readOperationIdsFromJson(InputStream inputStream) throws IOException {
+  private List<String> readOperationIdsFromJson(InputStream inputStream) throws IOException, DeserializationException {
 
-    Object specification = OBJECT_MAPPER.readValue(inputStream, Object.class);
+    Object specification = Jsoner.deserialize(new UnicodeReader(inputStream));
 
     return specification instanceof Map<?, ?> map ? collectOperationIds(map.get("paths")) : List.of();
   }
