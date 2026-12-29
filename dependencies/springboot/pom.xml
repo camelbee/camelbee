@@ -23,7 +23,7 @@
              "Camel (held to the Quarkus platform's Camel)" rule in renovate.json. -->
         <camel-spring-boot-bom.version>4.22.2</camel-spring-boot-bom.version>
         <jakarta-inject.version>2.0.1.MR</jakarta-inject.version>
-        <cxf-rt-transports-http-jetty.version>4.2.4</cxf-rt-transports-http-jetty.version>
+        <cxf-rt-transports-http-jetty.version>4.2.5</cxf-rt-transports-http-jetty.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <rest-assured.version>7.0.0</rest-assured.version>
         <!-- Used by generated microservices (declared conditionally in the archetype):
