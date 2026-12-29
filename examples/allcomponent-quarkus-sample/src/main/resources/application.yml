@@ -79,26 +79,10 @@ quarkus:
         path: /metrics
   log:
     console:
-      json: true
-    handler:
       json:
-        # Disable the default MDC object
-        record-mdc: false
-        # Add MDC fields at root level
-        additional-field:
-          routeId: "%X{routeId}"
-          endpoint: "%X{endpoint}"
-          endpointId: "%X{endpointId}"
-          messageType: "%X{messageType}"
-          requestId: "%X{requestId}"
-          transactionId: "%X{transactionId}"
-          exchangeId: "%X{exchangeId}"
-          exchangeEventType: "%X{exchangeEventType}"
-          messageBody: "%X{messageBody}"
-          headers: "%X{headers}"
-          exception: "%X{exception}"
-          timeStamp: "%X{timeStamp}"
-        # Other settings
+        enabled: true
+        # MDC fields (transactionId, exchangeId, routeId, ...) at root level instead of in an "mdc" object
+        mdc-flat-fields: true
         date-format: "yyyy-MM-dd HH:mm:ss"
         pretty-print: true
         exception-output-type: detailed-and-formatted

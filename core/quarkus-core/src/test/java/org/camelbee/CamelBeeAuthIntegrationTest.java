@@ -18,7 +18,6 @@ package org.camelbee;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -29,6 +28,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import org.apache.camel.util.json.JsonObject;
+import org.apache.camel.util.json.Jsoner;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -60,8 +61,6 @@ class CamelBeeAuthIntegrationTest {
           "camelbee.password", "s3cret");
     }
   }
-
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   private static final HttpClient HTTP = HttpClient.newBuilder()
       .connectTimeout(Duration.ofSeconds(5)).build();
@@ -127,7 +126,7 @@ class CamelBeeAuthIntegrationTest {
     HttpResponse<String> login = login("camelbee", "s3cret");
     assertThat(login.statusCode()).isEqualTo(200);
 
-    String token = MAPPER.readTree(login.body()).path("token").asText();
+    String token = ((JsonObject) Jsoner.deserialize(login.body())).getString("token");
     assertThat(token).isNotEmpty();
 
     HttpResponse<String> routes = get("/camelbee/routes", token);
@@ -149,6 +148,6 @@ class CamelBeeAuthIntegrationTest {
     HttpResponse<String> response = get("/camelbee/auth/status", null);
 
     assertThat(response.statusCode()).isEqualTo(200);
-    assertThat(MAPPER.readTree(response.body()).path("authEnabled").asBoolean()).isTrue();
+    assertThat(((JsonObject) Jsoner.deserialize(response.body())).getBoolean("authEnabled")).isTrue();
   }
 }

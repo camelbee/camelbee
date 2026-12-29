@@ -92,7 +92,7 @@ public class YourApplication {
 >
 > | Starter | Pins |
 > |---|---|
-> | `camelbee-springboot-starter` | Spring Boot 4.1.3 · Camel 4.22.2 |
+> | `camelbee-springboot-starter` | Spring Boot 4.2.1 · Camel 4.24.0 |
 >
 > That is the trade-off against [Option 1](#option-1-add-the-core-library-as-a-dependency-recommended): the starter decides your framework versions, so
 > your stack moves when CamelBee releases. If you need to stay on your own versions, use the core as

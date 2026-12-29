@@ -501,9 +501,9 @@ public class YourRoute extends RouteBuilder {
 >
 > | Starter | Pins |
 > |---|---|
-> | `camelbee-springboot-starter` | Spring Boot 4.1.3 · Camel 4.22.2 |
-> | `camelbee-standalone-starter` | Camel 4.22.2 |
-> | `camelbee-quarkus-starter` | Quarkus 3.40.2 · Camel 4.22.2 (the platform decides the Camel version) |
+> | `camelbee-springboot-starter` | Spring Boot 4.2.1 · Camel 4.24.0 |
+> | `camelbee-standalone-starter` | Camel 4.24.0 |
+> | `camelbee-quarkus-starter` | Quarkus 4.0.2 · Camel 4.24.0 (the platform decides the Camel version) |
 >
 > All three starters use the same Camel version: the one the Quarkus platform ships. A new Camel release reaches CamelBee when Quarkus adopts it, typically a few weeks after Camel publishes it.
 >

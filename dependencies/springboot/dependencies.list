@@ -5,7 +5,7 @@ The following files have been resolved:
    com.github.docker-java:docker-java-transport:jar:3.7.1:test -- module com.github.dockerjava.transport [auto]
    com.github.spotbugs:spotbugs-annotations:jar:4.10.5:compile -- module com.github.spotbugs.annotations [auto]
    com.google.code.findbugs:jsr305:jar:3.0.2:compile -- module jsr305 (auto)
-   commons-codec:commons-codec:jar:1.21.0:test -- module org.apache.commons.codec
+   commons-codec:commons-codec:jar:1.22.1:test -- module org.apache.commons.codec
    commons-io:commons-io:jar:2.22.0:compile -- module org.apache.commons.io
    net.java.dev.jna:jna:jar:5.18.1:test -- module com.sun.jna [auto]
    org.apache.commons:commons-compress:jar:1.28.0:test -- module org.apache.commons.compress
