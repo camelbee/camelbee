@@ -40,8 +40,8 @@ import jakarta.enterprise.event.Observes;
 @ApplicationScoped
 public class CamelBeeUiRoutingFilter {
 
-  /** Below the auth filter's 400, so authentication decides first. */
-  private static final int PRIORITY = 300;
+  /** Below the auth filter's 290, so authentication decides first. */
+  private static final int PRIORITY = 280;
 
   /**
    * Registers the fallback.

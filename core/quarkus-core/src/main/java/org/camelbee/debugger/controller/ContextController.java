@@ -32,6 +32,7 @@ import org.camelbee.constants.CamelBeeConstants;
 import org.camelbee.debugger.model.route.CamelBeeContext;
 import org.camelbee.debugger.model.route.CamelRoute;
 import org.camelbee.debugger.service.RouteContextService;
+import org.camelbee.utils.JvmArguments;
 import org.eclipse.microprofile.config.Config;
 
 /**
@@ -76,8 +77,7 @@ public class ContextController {
 
     String camelVersion = camelContext.getVersion();
 
-    String jvmInputParameters = ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
-        .collect(Collectors.joining(", "));
+    String jvmInputParameters = JvmArguments.describe();
 
     String garbageCollectors = ManagementFactory.getGarbageCollectorMXBeans().stream().map(GarbageCollectorMXBean::getName)
         .collect(Collectors.joining(", "));

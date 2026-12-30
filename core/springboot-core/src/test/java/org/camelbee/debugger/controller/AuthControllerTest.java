@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 /** Mirrors {@code quarkus-core}'s test of the same name, so the two runtimes cannot drift. */
 class AuthControllerTest {
@@ -40,7 +41,7 @@ class AuthControllerTest {
   @Test
   @DisplayName("correct credentials yield a token the guard accepts")
   void loginIssuesAUsableToken() {
-    ResponseEntity<Map<String, String>> response = controller.login(Map.of("username", "camelbee", "password", "s3cret"));
+    ResponseEntity<Map<String, String>> response = controller.login(Map.of("username", "camelbee", "password", "s3cret"), new MockHttpServletRequest());
 
     assertThat(response.getStatusCode().value()).isEqualTo(200);
     String token = response.getBody().get("token");
@@ -52,21 +53,21 @@ class AuthControllerTest {
   @Test
   @DisplayName("a wrong password is refused")
   void loginRejectsWrongPassword() {
-    assertThat(controller.login(Map.of("username", "camelbee", "password", "wrong")).getStatusCode().value())
+    assertThat(controller.login(Map.of("username", "camelbee", "password", "wrong"), new MockHttpServletRequest()).getStatusCode().value())
         .isEqualTo(401);
   }
 
   @Test
   @DisplayName("an unknown user is refused identically, so neither can be probed for")
   void loginRejectsUnknownUser() {
-    assertThat(controller.login(Map.of("username", "nobody", "password", "s3cret")).getStatusCode().value())
+    assertThat(controller.login(Map.of("username", "nobody", "password", "s3cret"), new MockHttpServletRequest()).getStatusCode().value())
         .isEqualTo(401);
   }
 
   @Test
   @DisplayName("a missing body is a failed login, not a crash")
   void loginRejectsMissingBody() {
-    assertThat(controller.login(null).getStatusCode().value()).isEqualTo(401);
+    assertThat(controller.login(null, new MockHttpServletRequest()).getStatusCode().value()).isEqualTo(401);
   }
 
   @Test
@@ -81,9 +82,21 @@ class AuthControllerTest {
   @Test
   @DisplayName("with authentication off, login succeeds with an empty token")
   void loginIsANoOpWhenDisabled() {
-    ResponseEntity<Map<String, String>> response = new AuthController(AuthService.disabled()).login(Map.of("username", "x", "password", "y"));
+    ResponseEntity<Map<String, String>> response = new AuthController(AuthService.disabled()).login(Map.of("username", "x", "password", "y"),
+        new MockHttpServletRequest());
 
     assertThat(response.getStatusCode().value()).isEqualTo(200);
     assertThat(response.getBody()).isEqualTo(Map.of("token", ""));
+  }
+
+  @Test
+  @DisplayName("repeated wrong passwords are answered with 429, even once the right one follows")
+  void tooManyFailuresAreBlocked() {
+    for (int i = 0; i < 5; i++) {
+      assertThat(controller.login(Map.of("username", "camelbee", "password", "wrong"), new MockHttpServletRequest()).getStatusCode().value()).isEqualTo(401);
+    }
+    var blocked = controller.login(Map.of("username", "camelbee", "password", "s3cret"), new MockHttpServletRequest());
+    assertThat(blocked.getStatusCode().value()).isEqualTo(429);
+    assertThat(blocked.getHeaders().getFirst("Retry-After")).isEqualTo("60");
   }
 }

@@ -21,17 +21,30 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.spi.Bean;
+import jakarta.enterprise.inject.spi.BeanManager;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.HttpMethod;
+import jakarta.ws.rs.Path;
 import java.io.IOException;
+import java.lang.reflect.Method;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.camel.util.json.JsonObject;
 import org.apache.camel.util.json.Jsoner;
+import org.camelbee.security.AuthPaths;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Proves the guard is actually in the request path on Quarkus.
@@ -65,6 +78,9 @@ class CamelBeeAuthIntegrationTest {
   private static final HttpClient HTTP = HttpClient.newBuilder()
       .connectTimeout(Duration.ofSeconds(5)).build();
 
+  @Inject
+  BeanManager beanManager;
+
   private String baseUrl() {
     return "http://localhost:" + System.getProperty("quarkus.http.test-port", "8081");
   }
@@ -97,6 +113,57 @@ class CamelBeeAuthIntegrationTest {
   @DisplayName("traced messages are not readable without a token")
   void messagesRequireAToken() throws Exception {
     assertThat(get("/camelbee/messages", null).statusCode()).isEqualTo(401);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "/camelbee;x=1/routes",
+      "/camelbee;a%2Fb/routes",
+      "//camelbee/routes",
+      "/camelbee//routes",
+      "/camelbee/./routes",
+      "/x/../camelbee/routes",
+      "/%63amelbee/routes",
+      "/camelbee/%72outes",
+      "/camelbee/routes;x=1",
+      "/camelbee;x=1/messages?index=0&addVersion=-1&resetVersion=-1",
+      "/camelbee/%6dessages?index=0&addVersion=-1&resetVersion=-1",
+      "//camelbee/messages?index=0&addVersion=-1&resetVersion=-1"
+  })
+  @DisplayName("a path spelled differently does not get around the login")
+  void alternativeSpellingsStayProtected(String path) throws Exception {
+    HttpResponse<String> response = get(path, null);
+
+    // 401 from the guard, or 400/404 when the framework itself refuses the spelling - never data
+    assertThat(response.statusCode()).isIn(400, 401, 404);
+  }
+
+  @Test
+  @DisplayName("no odd spelling of any endpoint reads, changes or deletes anything without a token")
+  void hostilePathsStayClosed() throws Exception {
+    assertThat(HostilePaths.findOpen(baseUrl(), "")).isEmpty();
+  }
+
+  private static String fullPath(Method method) {
+    Path own = method.getAnnotation(Path.class);
+    return ("/" + method.getDeclaringClass().getAnnotation(Path.class).value() + "/" + (own == null ? "" : own.value()))
+        .replaceAll("/+", "/");
+  }
+
+  @Test
+  @DisplayName("every CamelBee endpoint is either protected or listed here as public")
+  void everyEndpointIsAccountedFor() {
+    Set<String> open = beanManager.getBeans(Object.class, Any.Literal.INSTANCE).stream()
+        .map(Bean::getBeanClass)
+        .filter(type -> type.getName().startsWith("org.camelbee.") && type.isAnnotationPresent(Path.class))
+        .flatMap(type -> Arrays.stream(type.getMethods()))
+        .filter(method -> method.isAnnotationPresent(Path.class) || Arrays.stream(method.getAnnotations())
+            .anyMatch(annotation -> annotation.annotationType().isAnnotationPresent(HttpMethod.class)))
+        .map(CamelBeeAuthIntegrationTest::fullPath)
+        .filter(path -> !AuthPaths.isProtected(path))
+        .collect(Collectors.toSet());
+
+    assertThat(open).containsExactlyInAnyOrder("/camelbee/auth/login", "/camelbee/auth/status");
   }
 
   @Test

@@ -21,7 +21,11 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -38,13 +42,53 @@ public class CamelBeeAuthFilter extends OncePerRequestFilter {
 
   private final AuthService authService;
 
-  public CamelBeeAuthFilter(AuthService authService) {
+  /** Origins other than the application's own whose pages may call the API. None by default. */
+  private final Set<String> corsOrigins;
+
+  /**
+   * Constructor.
+   *
+   * @param authService the token logic.
+   * @param corsOrigins the allowed origins, comma-separated.
+   */
+  public CamelBeeAuthFilter(AuthService authService, @Value("${camelbee.cors.origins:}") Set<String> corsOrigins) {
     this.authService = authService;
+    this.corsOrigins = corsOrigins;
+  }
+
+  /**
+   * Handles the cross-origin half here rather than in Spring MVC, because a 401 is written before
+   * Spring MVC runs, and a browser hides a response without these headers from the page.
+   *
+   * @return true when this was a preflight request and is now answered.
+   */
+  private boolean answerCors(HttpServletRequest request, HttpServletResponse response) {
+    final String requested = request.getHeader(HttpHeaders.ORIGIN);
+    // the configured value goes into the response, never the text the caller sent
+    final String origin = corsOrigins.stream().filter(allowed -> allowed.equals(requested)).findFirst().orElse(null);
+    if (origin == null
+        || !request.getRequestURI().startsWith(request.getContextPath() + "/camelbee/")) {
+      return false;
+    }
+    response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+    response.addHeader(HttpHeaders.VARY, HttpHeaders.ORIGIN);
+    response.setHeader(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, AuthPaths.REFRESHED_TOKEN_HEADER);
+    if (!CorsUtils.isPreFlightRequest(request)) {
+      return false;
+    }
+    response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET, POST, DELETE");
+    response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "Authorization, Content-Type");
+    response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+    return true;
   }
 
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
       FilterChain chain) throws ServletException, IOException {
+
+    if (answerCors(request, response)) {
+      return;
+    }
 
     if (!authService.isEnabled() || !AuthPaths.isProtected(request.getRequestURI())) {
       chain.doFilter(request, response);

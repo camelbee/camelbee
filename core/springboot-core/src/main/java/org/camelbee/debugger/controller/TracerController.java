@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  * TracerController.
  */
 @RestController
-@CrossOrigin(origins = {"${camelbee.cors.origins:https://www.camelbee.io,http://localhost:8083}"})
+@CrossOrigin(origins = {"${camelbee.cors.origins:}"})
 @ConditionalOnExpression("${camelbee.context-enabled:false} && ${camelbee.tracer-enabled:false}")
 public class TracerController {
 

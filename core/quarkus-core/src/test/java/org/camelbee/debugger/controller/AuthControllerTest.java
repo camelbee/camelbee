@@ -17,7 +17,9 @@
 package org.camelbee.debugger.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
+import io.vertx.core.http.HttpServerRequest;
 import jakarta.ws.rs.core.Response;
 import java.util.Map;
 import org.camelbee.security.AuthService;
@@ -41,7 +43,7 @@ class AuthControllerTest {
   @Test
   @DisplayName("correct credentials yield a token the guard accepts")
   void loginIssuesAUsableToken() {
-    Response response = controller.login(Map.of("username", "camelbee", "password", "s3cret"));
+    Response response = controller.login(Map.of("username", "camelbee", "password", "s3cret"), mock(HttpServerRequest.class));
 
     assertThat(response.getStatus()).isEqualTo(200);
     @SuppressWarnings("unchecked")
@@ -54,21 +56,21 @@ class AuthControllerTest {
   @Test
   @DisplayName("a wrong password is refused")
   void loginRejectsWrongPassword() {
-    assertThat(controller.login(Map.of("username", "camelbee", "password", "wrong")).getStatus())
+    assertThat(controller.login(Map.of("username", "camelbee", "password", "wrong"), mock(HttpServerRequest.class)).getStatus())
         .isEqualTo(401);
   }
 
   @Test
   @DisplayName("an unknown user is refused identically, so neither can be probed for")
   void loginRejectsUnknownUser() {
-    assertThat(controller.login(Map.of("username", "nobody", "password", "s3cret")).getStatus())
+    assertThat(controller.login(Map.of("username", "nobody", "password", "s3cret"), mock(HttpServerRequest.class)).getStatus())
         .isEqualTo(401);
   }
 
   @Test
   @DisplayName("a missing body is a failed login, not a crash")
   void loginRejectsMissingBody() {
-    assertThat(controller.login(null).getStatus()).isEqualTo(401);
+    assertThat(controller.login(null, mock(HttpServerRequest.class)).getStatus()).isEqualTo(401);
   }
 
   @Test
@@ -85,9 +87,20 @@ class AuthControllerTest {
   void loginIsANoOpWhenDisabled() {
     controller.authService = AuthService.disabled();
 
-    Response response = controller.login(Map.of("username", "x", "password", "y"));
+    Response response = controller.login(Map.of("username", "x", "password", "y"), mock(HttpServerRequest.class));
 
     assertThat(response.getStatus()).isEqualTo(200);
     assertThat(response.getEntity()).isEqualTo(Map.of("token", ""));
+  }
+
+  @Test
+  @DisplayName("repeated wrong passwords are answered with 429, even once the right one follows")
+  void tooManyFailuresAreBlocked() {
+    for (int i = 0; i < 5; i++) {
+      assertThat(controller.login(Map.of("username", "camelbee", "password", "wrong"), mock(HttpServerRequest.class)).getStatus()).isEqualTo(401);
+    }
+    var blocked = controller.login(Map.of("username", "camelbee", "password", "s3cret"), mock(HttpServerRequest.class));
+    assertThat(blocked.getStatus()).isEqualTo(429);
+    assertThat(blocked.getHeaderString("Retry-After")).isEqualTo("60");
   }
 }

@@ -25,12 +25,24 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.camelbee.security.AuthPaths;
+import org.camelbee.security.CamelBeeEndpointGuard;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.web.util.ServletRequestPathUtils;
 
 /**
  * Proves the guard is actually in the request path on Spring Boot.
@@ -49,6 +61,8 @@ import org.springframework.test.context.TestPropertySource;
     // @SpringBootApplication in this package, and Spring refuses to choose between two.
     classes = CamelBeeAuthIntegrationTest.AuthTestApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Camel allows one CamelServlet per JVM, so the context has to go before the next class starts its own.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = {
     "camelbee.context-enabled=true",
     "camelbee.tracer-enabled=true",
@@ -71,6 +85,10 @@ class CamelBeeAuthIntegrationTest {
       .connectTimeout(Duration.ofSeconds(5)).build();
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
+
+  @Autowired
+  @Qualifier("requestMappingHandlerMapping")
+  private RequestMappingHandlerMapping handlerMapping;
 
   @LocalServerPort
   private int port;
@@ -103,6 +121,59 @@ class CamelBeeAuthIntegrationTest {
   @DisplayName("traced messages are not readable without a token")
   void messagesRequireAToken() throws Exception {
     assertThat(get("/camelbee/messages", null).statusCode()).isEqualTo(401);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "/camelbee;x=1/routes",
+      "/camelbee;a%2Fb/routes",
+      "//camelbee/routes",
+      "/camelbee//routes",
+      "/camelbee/./routes",
+      "/x/../camelbee/routes",
+      "/%63amelbee/routes",
+      "/camelbee/%72outes",
+      "/camelbee/routes;x=1",
+      "/camelbee;x=1/messages?index=0&addVersion=-1&resetVersion=-1",
+      "/camelbee/%6dessages?index=0&addVersion=-1&resetVersion=-1",
+      "//camelbee/messages?index=0&addVersion=-1&resetVersion=-1"
+  })
+  @DisplayName("a path spelled differently does not get around the login")
+  void alternativeSpellingsStayProtected(String path) throws Exception {
+    HttpResponse<String> response = get(path, null);
+
+    // 401 from the guard, or 400/404 when the framework itself refuses the spelling - never data
+    assertThat(response.statusCode()).isIn(400, 401, 404);
+  }
+
+  @Test
+  @DisplayName("no odd spelling of any endpoint reads, changes or deletes anything without a token")
+  void hostilePathsStayClosed() throws Exception {
+    assertThat(HostilePaths.findOpen("http://localhost:" + port, "")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("the endpoint guard is really registered in front of the controllers")
+  void endpointGuardIsRegistered() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/camelbee/routes");
+    ServletRequestPathUtils.parseAndCache(request);
+
+    assertThat(handlerMapping.getHandler(request).getInterceptorList())
+        .anyMatch(interceptor -> interceptor.getClass().getName().startsWith(CamelBeeEndpointGuard.class.getName()));
+  }
+
+  @Test
+  @DisplayName("every CamelBee endpoint is either protected or listed here as public")
+  void everyEndpointIsAccountedFor() {
+    Set<String> open = handlerMapping.getHandlerMethods().keySet().stream()
+        .flatMap(mapping -> mapping.getPatternValues().stream())
+        .filter(pattern -> pattern.startsWith("/camelbee"))
+        .filter(pattern -> !AuthPaths.isProtected(pattern))
+        .collect(Collectors.toSet());
+
+    assertThat(open).containsExactlyInAnyOrder("/camelbee/auth/login", "/camelbee/auth/status",
+        // the UI shell
+        "/camelbee", "/camelbee/", "/camelbee/{segment:[^.]*}");
   }
 
   @Test
