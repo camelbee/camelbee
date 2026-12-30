@@ -41,55 +41,55 @@ The following files have been resolved:
    io.quarkiverse.cxf:quarkus-cxf-saaj:jar:4.0.0:provided -- module quarkus.cxf.saaj (auto)
    io.quarkiverse.cxf:quarkus-cxf-woodstox:jar:4.0.0:provided -- module quarkus.cxf.woodstox (auto)
    io.quarkiverse.cxf:quarkus-cxf:jar:4.0.0:provided -- module quarkus.cxf (auto)
-   io.quarkus.arc:arc:jar:4.0.2:compile -- module io.quarkus.arc
+   io.quarkus.arc:arc:jar:4.0.2.1:compile -- module io.quarkus.arc
    io.quarkus.gizmo:gizmo2:jar:2.3.1:test -- module io.quarkus.gizmo2
    io.quarkus.gizmo:gizmo:jar:1.10.1:test -- module io.quarkus.gizmo
    io.quarkus.security:quarkus-security:jar:2.3.2:compile -- module io.quarkus.security.api [auto]
-   io.quarkus.vertx.utils:quarkus-vertx-utils:jar:4.0.2:provided -- module quarkus.vertx.utils (auto)
-   io.quarkus:quarkus-arc:jar:4.0.2:compile -- module quarkus.arc (auto)
-   io.quarkus:quarkus-bootstrap-app-model:jar:4.0.2:test -- module quarkus.bootstrap.app.model (auto)
-   io.quarkus:quarkus-bootstrap-core:jar:4.0.2:test -- module quarkus.bootstrap.core (auto)
-   io.quarkus:quarkus-bootstrap-gradle-resolver:jar:4.0.2:test -- module quarkus.bootstrap.gradle.resolver (auto)
-   io.quarkus:quarkus-bootstrap-json:jar:4.0.2:test -- module quarkus.bootstrap.json (auto)
-   io.quarkus:quarkus-bootstrap-maven-resolver:jar:4.0.2:test -- module quarkus.bootstrap.maven.resolver (auto)
-   io.quarkus:quarkus-bootstrap-maven4-resolver:jar:4.0.2:test -- module quarkus.bootstrap.maven4.resolver (auto)
-   io.quarkus:quarkus-bootstrap-runner:jar:4.0.2:compile -- module io.quarkus.bootstrap.runner
-   io.quarkus:quarkus-builder:jar:4.0.2:test -- module quarkus.builder (auto)
-   io.quarkus:quarkus-class-change-agent:jar:4.0.2:test -- module io.quarkus.changeagent
-   io.quarkus:quarkus-classloader-commons:jar:4.0.2:compile -- module io.quarkus.commons.classloading
-   io.quarkus:quarkus-core-deployment:jar:4.0.2:test -- module quarkus.core.deployment (auto)
-   io.quarkus:quarkus-core:jar:4.0.2:compile -- module io.quarkus.core [auto]
-   io.quarkus:quarkus-credentials:jar:4.0.2:compile -- module quarkus.credentials (auto)
-   io.quarkus:quarkus-development-mode-spi:jar:4.0.2:compile -- module io.quarkus.dev.spi
+   io.quarkus.vertx.utils:quarkus-vertx-utils:jar:4.0.2.1:provided -- module quarkus.vertx.utils (auto)
+   io.quarkus:quarkus-arc:jar:4.0.2.1:compile -- module quarkus.arc (auto)
+   io.quarkus:quarkus-bootstrap-app-model:jar:4.0.2.1:test -- module quarkus.bootstrap.app.model (auto)
+   io.quarkus:quarkus-bootstrap-core:jar:4.0.2.1:test -- module quarkus.bootstrap.core (auto)
+   io.quarkus:quarkus-bootstrap-gradle-resolver:jar:4.0.2.1:test -- module quarkus.bootstrap.gradle.resolver (auto)
+   io.quarkus:quarkus-bootstrap-json:jar:4.0.2.1:test -- module quarkus.bootstrap.json (auto)
+   io.quarkus:quarkus-bootstrap-maven-resolver:jar:4.0.2.1:test -- module quarkus.bootstrap.maven.resolver (auto)
+   io.quarkus:quarkus-bootstrap-maven4-resolver:jar:4.0.2.1:test -- module quarkus.bootstrap.maven4.resolver (auto)
+   io.quarkus:quarkus-bootstrap-runner:jar:4.0.2.1:compile -- module io.quarkus.bootstrap.runner
+   io.quarkus:quarkus-builder:jar:4.0.2.1:test -- module quarkus.builder (auto)
+   io.quarkus:quarkus-class-change-agent:jar:4.0.2.1:test -- module io.quarkus.changeagent
+   io.quarkus:quarkus-classloader-commons:jar:4.0.2.1:compile -- module io.quarkus.commons.classloading
+   io.quarkus:quarkus-core-deployment:jar:4.0.2.1:test -- module quarkus.core.deployment (auto)
+   io.quarkus:quarkus-core:jar:4.0.2.1:compile -- module io.quarkus.core [auto]
+   io.quarkus:quarkus-credentials:jar:4.0.2.1:compile -- module quarkus.credentials (auto)
+   io.quarkus:quarkus-development-mode-spi:jar:4.0.2.1:compile -- module io.quarkus.dev.spi
    io.quarkus:quarkus-fs-util:jar:1.4.4:compile -- module io.quarkus.fs.util
-   io.quarkus:quarkus-ide-launcher:jar:4.0.2:compile -- module io.quarkus.launcher [auto]
-   io.quarkus:quarkus-jackson:jar:4.0.2:provided -- module quarkus.jackson (auto)
-   io.quarkus:quarkus-jacoco:jar:4.0.2:test -- module quarkus.jacoco (auto)
-   io.quarkus:quarkus-jaxb:jar:4.0.2:provided -- module quarkus.jaxb (auto)
-   io.quarkus:quarkus-jaxp:jar:4.0.2:provided -- module quarkus.jaxp (auto)
-   io.quarkus:quarkus-jsonp:jar:4.0.2:compile -- module quarkus.jsonp (auto)
-   io.quarkus:quarkus-junit-common:jar:4.0.2:test -- module quarkus.junit.common (auto)
-   io.quarkus:quarkus-junit-config:jar:4.0.2:test -- module quarkus.junit.config (auto)
-   io.quarkus:quarkus-junit:jar:4.0.2:test -- module quarkus.junit (auto)
-   io.quarkus:quarkus-modular-spi:jar:4.0.2:test -- module quarkus.modular.spi (auto)
-   io.quarkus:quarkus-mutiny:jar:4.0.2:compile -- module quarkus.mutiny (auto)
-   io.quarkus:quarkus-netty:jar:4.0.2:compile -- module quarkus.netty (auto)
-   io.quarkus:quarkus-proxy-registry:jar:4.0.2:provided -- module quarkus.proxy.registry (auto)
-   io.quarkus:quarkus-resteasy-common:jar:4.0.2:provided -- module quarkus.resteasy.common (auto)
-   io.quarkus:quarkus-resteasy-jackson:jar:4.0.2:provided -- module quarkus.resteasy.jackson (auto)
-   io.quarkus:quarkus-resteasy-server-common:jar:4.0.2:provided -- module quarkus.resteasy.server.common (auto)
-   io.quarkus:quarkus-resteasy:jar:4.0.2:provided -- module quarkus.resteasy (auto)
-   io.quarkus:quarkus-security-runtime-spi:jar:4.0.2:compile -- module quarkus.security.runtime.spi (auto)
-   io.quarkus:quarkus-smallrye-context-propagation:jar:4.0.2:compile -- module quarkus.smallrye.context.propagation (auto)
-   io.quarkus:quarkus-smallrye-health:jar:4.0.2:compile -- module quarkus.smallrye.health (auto)
-   io.quarkus:quarkus-test-common:jar:4.0.2:test -- module quarkus.test.common (auto)
-   io.quarkus:quarkus-tls-registry-spi:jar:4.0.2:compile -- module quarkus.tls.registry.spi (auto)
-   io.quarkus:quarkus-tls-registry:jar:4.0.2:compile -- module quarkus.tls.registry (auto)
-   io.quarkus:quarkus-value-registry:jar:4.0.2:compile -- module io.quarkus.value.registry
-   io.quarkus:quarkus-vertx-http:jar:4.0.2:compile -- module quarkus.vertx.http (auto)
-   io.quarkus:quarkus-vertx-latebound-mdc-provider:jar:4.0.2:compile -- module quarkus.vertx.latebound.mdc.provider (auto)
-   io.quarkus:quarkus-vertx:jar:4.0.2:compile -- module quarkus.vertx (auto)
-   io.quarkus:quarkus-virtual-threads:jar:4.0.2:compile -- module quarkus.virtual.threads (auto)
+   io.quarkus:quarkus-ide-launcher:jar:4.0.2.1:compile -- module io.quarkus.launcher [auto]
+   io.quarkus:quarkus-jackson:jar:4.0.2.1:provided -- module quarkus.jackson (auto)
+   io.quarkus:quarkus-jacoco:jar:4.0.2.1:test -- module quarkus.jacoco (auto)
+   io.quarkus:quarkus-jaxb:jar:4.0.2.1:provided -- module quarkus.jaxb (auto)
+   io.quarkus:quarkus-jaxp:jar:4.0.2.1:provided -- module quarkus.jaxp (auto)
+   io.quarkus:quarkus-jsonp:jar:4.0.2.1:compile -- module quarkus.jsonp (auto)
+   io.quarkus:quarkus-junit-common:jar:4.0.2.1:test -- module quarkus.junit.common (auto)
+   io.quarkus:quarkus-junit-config:jar:4.0.2.1:test -- module quarkus.junit.config (auto)
+   io.quarkus:quarkus-junit:jar:4.0.2.1:test -- module quarkus.junit (auto)
+   io.quarkus:quarkus-modular-spi:jar:4.0.2.1:test -- module quarkus.modular.spi (auto)
+   io.quarkus:quarkus-mutiny:jar:4.0.2.1:compile -- module quarkus.mutiny (auto)
+   io.quarkus:quarkus-netty:jar:4.0.2.1:compile -- module quarkus.netty (auto)
+   io.quarkus:quarkus-proxy-registry:jar:4.0.2.1:provided -- module quarkus.proxy.registry (auto)
+   io.quarkus:quarkus-resteasy-common:jar:4.0.2.1:provided -- module quarkus.resteasy.common (auto)
+   io.quarkus:quarkus-resteasy-jackson:jar:4.0.2.1:provided -- module quarkus.resteasy.jackson (auto)
+   io.quarkus:quarkus-resteasy-server-common:jar:4.0.2.1:provided -- module quarkus.resteasy.server.common (auto)
+   io.quarkus:quarkus-resteasy:jar:4.0.2.1:provided -- module quarkus.resteasy (auto)
+   io.quarkus:quarkus-security-runtime-spi:jar:4.0.2.1:compile -- module quarkus.security.runtime.spi (auto)
+   io.quarkus:quarkus-smallrye-context-propagation:jar:4.0.2.1:compile -- module quarkus.smallrye.context.propagation (auto)
+   io.quarkus:quarkus-smallrye-health:jar:4.0.2.1:compile -- module quarkus.smallrye.health (auto)
+   io.quarkus:quarkus-test-common:jar:4.0.2.1:test -- module quarkus.test.common (auto)
+   io.quarkus:quarkus-tls-registry-spi:jar:4.0.2.1:compile -- module quarkus.tls.registry.spi (auto)
+   io.quarkus:quarkus-tls-registry:jar:4.0.2.1:compile -- module quarkus.tls.registry (auto)
+   io.quarkus:quarkus-value-registry:jar:4.0.2.1:compile -- module io.quarkus.value.registry
+   io.quarkus:quarkus-vertx-http:jar:4.0.2.1:compile -- module quarkus.vertx.http (auto)
+   io.quarkus:quarkus-vertx-latebound-mdc-provider:jar:4.0.2.1:compile -- module quarkus.vertx.latebound.mdc.provider (auto)
+   io.quarkus:quarkus-vertx:jar:4.0.2.1:compile -- module quarkus.vertx (auto)
+   io.quarkus:quarkus-virtual-threads:jar:4.0.2.1:compile -- module quarkus.virtual.threads (auto)
    io.smallrye.beanbag:smallrye-beanbag-maven:jar:1.7.0:test -- module io.smallrye.beanbag.maven [auto]
    io.smallrye.beanbag:smallrye-beanbag-sisu:jar:1.7.0:test -- module io.smallrye.beanbag.sisu
    io.smallrye.beanbag:smallrye-beanbag:jar:1.7.0:test -- module io.smallrye.beanbag

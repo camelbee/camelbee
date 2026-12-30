@@ -31,10 +31,10 @@ The following files have been resolved:
    io.prometheus:prometheus-metrics-exposition-textformats:jar:1.10.0:runtime -- module io.prometheus.writer.text [auto]
    io.prometheus:prometheus-metrics-model:jar:1.10.0:compile -- module io.prometheus.metrics.model [auto]
    io.prometheus:prometheus-metrics-tracer-common:jar:1.10.0:compile -- module io.prometheus.metrics.tracer.common [auto]
-   io.rest-assured:http-client-jdk:jar:7.0.0:test -- module http.client.jdk (auto)
-   io.rest-assured:json-path-gpath:jar:7.0.0:test -- module json.path.gpath (auto)
-   io.rest-assured:rest-assured-common:jar:7.0.0:test -- module rest.assured.common (auto)
-   io.rest-assured:rest-assured:jar:7.0.0:test -- module rest.assured (auto)
+   io.rest-assured:http-client-jdk:jar:7.0.1:test -- module http.client.jdk (auto)
+   io.rest-assured:json-path-gpath:jar:7.0.1:test -- module json.path.gpath (auto)
+   io.rest-assured:rest-assured-common:jar:7.0.1:test -- module rest.assured.common (auto)
+   io.rest-assured:rest-assured:jar:7.0.1:test -- module rest.assured (auto)
    jakarta.activation:jakarta.activation-api:jar:2.1.4:compile -- module jakarta.activation
    jakarta.annotation:jakarta.annotation-api:jar:3.0.0:compile -- module jakarta.annotation
    jakarta.el:jakarta.el-api:jar:6.0.1:compile -- module jakarta.el
