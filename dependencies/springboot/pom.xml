@@ -39,7 +39,7 @@
              must equal quarkus-camel-bom's langchain4j-core pin and is capped by Renovate accordingly.
              camel-spring-boot-bom does not pin dev.langchain4j:langchain4j-core, so this property alone
              decides every dev.langchain4j:* version here and is free to run ahead of Quarkus. -->
-        <langchain4j.version>1.24.1</langchain4j.version>
+        <langchain4j.version>1.26.0</langchain4j.version>
         <!-- Must match ${avro-maven-plugin.version} in the parent pom: the generated Avro record
              classes call runtime API from the codegen version. apicurio-registry-serdes-avro-serde
              pulls an older avro transitively, which would otherwise win mediation. Bump both together.
