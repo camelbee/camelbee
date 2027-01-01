@@ -51,7 +51,8 @@ public class MessageListInfo {
    * @param addVersion    The addVersion.
    * @param lastModified  The lastModified.
    * @param lastResetTime The lastResetTime.
-   * @param capReached    True once {@code camelbee.tracer-max-messages-count} has been hit and
+   * @param capReached    True once {@code camelbee.tracer-max-messages-count} or
+   *                      {@code camelbee.tracer-max-total-size} has been hit and
    *                      further messages are being silently dropped.
    */
   public MessageListInfo(int count, long resetVersion, long addVersion, Instant lastModified, Instant lastResetTime,

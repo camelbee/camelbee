@@ -26,10 +26,13 @@ import io.vertx.ext.web.RoutingContext;
 import io.vertx.ext.web.handler.BodyHandler;
 import io.vertx.ext.web.handler.CorsHandler;
 import io.vertx.ext.web.handler.StaticHandler;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.apache.camel.CamelContext;
 import org.apache.camel.component.platform.http.main.ManagementHttpServer;
@@ -39,6 +42,10 @@ import org.camelbee.debugger.model.route.CamelBeeContext;
 import org.camelbee.debugger.model.route.CamelRoute;
 import org.camelbee.debugger.service.MessageService;
 import org.camelbee.debugger.service.RouteContextService;
+import org.camelbee.mcp.McpRequest;
+import org.camelbee.mcp.McpResponse;
+import org.camelbee.mcp.McpServer;
+import org.camelbee.mcp.UiLink;
 import org.camelbee.security.AuthService;
 import org.camelbee.tracers.TracerService;
 import org.camelbee.utils.JvmArguments;
@@ -62,6 +69,8 @@ import org.slf4j.LoggerFactory;
  * <li>DELETE /camelbee/messages - clear traced messages</li>
  * <li>POST /camelbee/tracer/status - ACTIVE/INACTIVE to toggle tracing</li>
  * <li>POST /camelbee/tracer/filter - raw text every recorded message must contain, empty to clear</li>
+ * <li>POST /camelbee/mcp - the MCP server for AI agents, off by default</li>
+ * <li>POST /camelbee/ui/link, /camelbee/ui/code - the UI working together with an agent</li>
  * <li>GET /camelbee[/...] - the embedded single-page UI</li>
  * </ul>
  */
@@ -73,6 +82,12 @@ public class CamelBeeHttpEndpoints {
   private static final Logger LOGGER = LoggerFactory.getLogger(CamelBeeHttpEndpoints.class);
 
   private static final String BASE_PATH = "/camelbee";
+
+  /** Refuses a large body while it comes in; McpServer has its own, slightly lower limit. */
+  private static final long MCP_BODY_LIMIT = 1024L * 1024 + 1024;
+
+  /** The same for the calls of the UI, which are small. */
+  private static final long UI_BODY_LIMIT = 32L * 1024;
 
   /** Classpath root the UI is bundled under (see the standalone-core pom resources copy). */
   private static final String UI_CLASSPATH_ROOT = "camelbee";
@@ -90,6 +105,8 @@ public class CamelBeeHttpEndpoints {
   private final RouteContextService routeContextService;
   private final AuthService authService;
   private final String corsAllowedOrigin;
+  private final McpServer mcpServer;
+  private final UiLink uiLink;
   private final ObjectMapper objectMapper;
 
   /**
@@ -106,7 +123,7 @@ public class CamelBeeHttpEndpoints {
   }
 
   /**
-   * Constructor.
+   * Constructor without a server for AI agents.
    *
    * @param camelContext        the context.
    * @param tracerService       the tracer.
@@ -115,16 +132,37 @@ public class CamelBeeHttpEndpoints {
    * @param authService         guards every endpoint except login and the UI shell.
    * @param corsAllowedOrigin   a single allowed origin for the UI dev server, or null for none.
    */
-  @SuppressWarnings("java:S107")
   public CamelBeeHttpEndpoints(CamelContext camelContext, TracerService tracerService,
       MessageService messageService, RouteContextService routeContextService,
       AuthService authService, String corsAllowedOrigin) {
+    this(camelContext, tracerService, messageService, routeContextService, authService, corsAllowedOrigin,
+        McpServer.create(false, null, false, null), UiLink.create(false, false, false, false, null, tracerService));
+  }
+
+  /**
+   * Constructor.
+   *
+   * @param camelContext        the context.
+   * @param tracerService       the tracer.
+   * @param messageService      the message store.
+   * @param routeContextService the topology service.
+   * @param authService         guards every endpoint except login and the UI shell.
+   * @param corsAllowedOrigin   a single allowed origin for the UI dev server, or null for none.
+   * @param mcpServer           the server for AI agents; it checks its own token.
+   * @param uiLink              the connection between the UI and agents.
+   */
+  @SuppressWarnings("java:S107")
+  public CamelBeeHttpEndpoints(CamelContext camelContext, TracerService tracerService,
+      MessageService messageService, RouteContextService routeContextService,
+      AuthService authService, String corsAllowedOrigin, McpServer mcpServer, UiLink uiLink) {
     this.camelContext = camelContext;
     this.tracerService = tracerService;
     this.messageService = messageService;
     this.routeContextService = routeContextService;
     this.authService = authService;
     this.corsAllowedOrigin = corsAllowedOrigin;
+    this.mcpServer = mcpServer;
+    this.uiLink = uiLink;
     // serialize java.time.Instant (MessageListInfo) as ISO strings, matching the REST cores
     this.objectMapper = new ObjectMapper()
         .registerModule(new JavaTimeModule())
@@ -197,6 +235,7 @@ public class CamelBeeHttpEndpoints {
     router.route(BASE_PATH + "/routes").handler(this::requireToken);
     router.route(BASE_PATH + "/messages").handler(this::requireToken);
     router.route(BASE_PATH + "/tracer/*").handler(this::requireToken);
+    router.route(BASE_PATH + "/ui/*").handler(this::requireToken);
 
     router.get(BASE_PATH + "/routes").handler(this::getRoutes);
     router.get(BASE_PATH + "/messages").handler(this::getMessages);
@@ -207,6 +246,57 @@ public class CamelBeeHttpEndpoints {
     router.post(BASE_PATH + "/tracer/filter")
         .handler(BodyHandler.create())
         .handler(this::tracerFilter);
+
+    router.post(UiLink.LINK_PATH)
+        .handler(BodyHandler.create(false).setBodyLimit(UI_BODY_LIMIT))
+        // not on the event loop, which serves everybody: this can look through all messages
+        .blockingHandler(rc -> withJsonBody(rc, body -> respond(rc, uiLink.link(body))), false);
+    router.post(UiLink.CODE_PATH)
+        .handler(BodyHandler.create(false).setBodyLimit(UI_BODY_LIMIT))
+        .blockingHandler(rc -> withJsonBody(rc, body -> respond(rc, uiLink.code(body))), false);
+
+    // Not behind requireToken: agents have a token of their own, which McpServer checks.
+    router.post(McpServer.PATH)
+        .handler(BodyHandler.create(false).setBodyLimit(MCP_BODY_LIMIT))
+        // on a thread of its own: an agent can wait here for the user, and the event loop serves everybody
+        .blockingHandler(this::mcp, false);
+    router.route(McpServer.PATH)
+        .handler(rc -> rc.response().setStatusCode(mcpServer.isEnabled() ? 405 : 404).end());
+  }
+
+  /**
+   * Answers a request of an AI agent.
+   *
+   * @param rc the routing context.
+   */
+  void mcp(RoutingContext rc) {
+    final SocketAddress address = rc.request().remoteAddress();
+
+    // A lambda, not a method reference: that would refer to a class of Vert.x 5, and older Camel versions have Vert.x 4.
+    withJsonBody(rc, body -> respond(rc, mcpServer.handle(new McpRequest(name -> rc.request().getHeader(name),
+        address == null ? null : address.hostAddress(), body))));
+  }
+
+  /** As on the other runtimes, which refuse any other type before the endpoint is reached. */
+  private static void withJsonBody(RoutingContext rc, Consumer<InputStream> handler) {
+    final String contentType = rc.request().getHeader("Content-Type");
+    if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith(McpResponse.CONTENT_TYPE)) {
+      rc.response().setStatusCode(415).end();
+      return;
+    }
+    handler.accept(new ByteArrayInputStream(rc.body() == null || rc.body().buffer() == null
+        ? new byte[0]
+        : rc.body().buffer().getBytes()));
+  }
+
+  private static void respond(RoutingContext rc, McpResponse answer) {
+    rc.response().setStatusCode(answer.status());
+    answer.headers().forEach((name, value) -> rc.response().putHeader(name, value));
+    if (answer.body() == null) {
+      rc.response().end();
+    } else {
+      rc.response().putHeader("Content-Type", McpResponse.CONTENT_TYPE).end(answer.body());
+    }
   }
 
   private void registerUi(VertxPlatformHttpRouter router) {

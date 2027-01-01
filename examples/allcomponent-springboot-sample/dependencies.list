@@ -3,8 +3,6 @@ The following files have been resolved:
    ch.qos.logback:logback-classic:jar:1.6.8:compile -- module ch.qos.logback.classic
    ch.qos.logback:logback-core:jar:1.6.8:compile -- module ch.qos.logback.core
    com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile -- module com.fasterxml.jackson.annotation
-   com.fasterxml.jackson.core:jackson-core:jar:2.21.9:compile -- module com.fasterxml.jackson.core
-   com.fasterxml.jackson.core:jackson-databind:jar:2.21.9:compile -- module com.fasterxml.jackson.databind
    com.fasterxml:classmate:jar:1.8.0:compile -- module com.fasterxml.classmate
    com.github.docker-java:docker-java-api:jar:3.7.1:test -- module com.github.dockerjava.api [auto]
    com.github.docker-java:docker-java-transport-zerodep:jar:3.7.1:test -- module com.github.dockerjava.transport.zerodep [auto]
@@ -25,9 +23,9 @@ The following files have been resolved:
    commons-io:commons-io:jar:2.22.0:compile -- module org.apache.commons.io
    commons-logging:commons-logging:jar:1.4.0:compile -- module org.apache.commons.logging
    de.dentrassi.crypto:pem-keystore:jar:3.0.0:compile -- module pem.keystore (auto)
-   io.camelbee:camelbee-core:jar:4.3.0:compile -- module camelbee.core (auto)
-   io.camelbee:camelbee-springboot-core:jar:4.3.0:compile -- module camelbee.springboot.core (auto)
-   io.camelbee:camelbee-springboot-security:jar:4.3.0:compile -- module camelbee.springboot.security (auto)
+   io.camelbee:camelbee-core:jar:5.0.0:compile -- module camelbee.core (auto)
+   io.camelbee:camelbee-springboot-core:jar:5.0.0:compile -- module camelbee.springboot.core (auto)
+   io.camelbee:camelbee-springboot-security:jar:5.0.0:compile -- module camelbee.springboot.security (auto)
    io.micrometer:micrometer-commons:jar:1.18.1:compile -- module micrometer.commons [auto]
    io.micrometer:micrometer-core:jar:1.18.1:compile -- module micrometer.core [auto]
    io.micrometer:micrometer-jakarta9:jar:1.18.1:compile -- module micrometer.jakarta9 [auto]
@@ -97,7 +95,7 @@ The following files have been resolved:
    org.apache.camel.springboot:camel-direct-starter:jar:4.24.0:compile -- module camel.direct.starter (auto)
    org.apache.camel.springboot:camel-file-starter:jar:4.24.0:compile -- module camel.file.starter (auto)
    org.apache.camel.springboot:camel-http-starter:jar:4.24.0:compile -- module camel.http.starter (auto)
-   org.apache.camel.springboot:camel-jackson-starter:jar:4.24.0:compile -- module camel.jackson.starter (auto)
+   org.apache.camel.springboot:camel-jackson3-starter:jar:4.24.0:compile -- module camel.jackson3.starter (auto)
    org.apache.camel.springboot:camel-jms-starter:jar:4.24.0:compile -- module camel.jms.starter (auto)
    org.apache.camel.springboot:camel-jpa-starter:jar:4.24.0:compile -- module camel.jpa.starter (auto)
    org.apache.camel.springboot:camel-kafka-starter:jar:4.24.0:compile -- module camel.kafka.starter (auto)
@@ -147,7 +145,7 @@ The following files have been resolved:
    org.apache.camel:camel-http-base:jar:4.24.0:compile -- module camel.http.base (auto)
    org.apache.camel:camel-http-common:jar:4.24.0:compile -- module camel.http.common (auto)
    org.apache.camel:camel-http:jar:4.24.0:compile -- module camel.http (auto)
-   org.apache.camel:camel-jackson:jar:4.24.0:compile -- module camel.jackson (auto)
+   org.apache.camel:camel-jackson3:jar:4.24.0:compile -- module camel.jackson3 (auto)
    org.apache.camel:camel-jms:jar:4.24.0:compile -- module camel.jms (auto)
    org.apache.camel:camel-jpa:jar:4.24.0:compile -- module camel.jpa (auto)
    org.apache.camel:camel-kafka-common:jar:4.24.0:compile -- module camel.kafka.common (auto)

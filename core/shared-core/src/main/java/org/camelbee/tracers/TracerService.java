@@ -95,6 +95,11 @@ public class TracerService {
     return loggingEnabled || (tracerEnabled && isTracingActivated());
   }
 
+  /** Whether tracing can be turned on at all in this application. */
+  public boolean isTracerEnabled() {
+    return tracerEnabled;
+  }
+
   private boolean isDirectEndpointWithoutTracing(String endpointUri) {
     return !(tracerEnabled && isTracingActivated()) && endpointUri.startsWith(DIRECT);
   }

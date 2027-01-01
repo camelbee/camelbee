@@ -308,6 +308,7 @@ describe('T0: buildRouteGraph characterization', () => {
 /* ------------------------------------------------------------------ */
 
 const msg = (over: Partial<Message>): Message => ({
+  id: 1,
   exchangeId: 'ex-1',
   exchangeEventType: 'SENDING',
   messageBody: null,

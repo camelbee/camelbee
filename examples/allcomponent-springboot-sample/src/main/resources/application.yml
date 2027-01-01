@@ -30,6 +30,16 @@ camelbee:
   tracer-max-messages-count: 10000
   # characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
+  # Lets AI agents use the debugger, at /camelbee/mcp. Off by default. Needs a token; without one,
+  # CamelBee generates one and logs it. See "Debugging with an AI Agent" in the README.
+  # mcp:
+  #   enabled: true
+  #   token: ${CAMELBEE_MCP_TOKEN}
+  # Shows the code and settings of a route in the UI. Needs auth-enabled: true.
+  # code-enabled: true
+  # false removes the microphone and reading aloud from the chat
+  # voice-enabled: false
   # when enabled it logs the messages exchanged between endpoints.
   # NOTE: this writes traced bodies and headers to the application log. It is NOT affected by the
   # UI's Start/Stop Tracing toggle, by tracer-max-idle-time, or by the capture filter - if it is on,
@@ -158,8 +168,7 @@ camel:
     consumer-property:
       bridgeErrorHandler: true
   # jackson properties
-  # (no object-mapper reference: since Spring Boot 4 the auto-configured mapper is Jackson 3,
-  # which camel-jackson (Jackson 2) cannot reuse — Camel creates its own mapper instead)
+  # (no object-mapper reference: Camel creates its own Jackson 3 mapper with the settings below)
   dataformat:
     jackson:
       disable-features: FAIL_ON_EMPTY_BEANS

@@ -26,6 +26,7 @@ your laptop and in SIT, UAT or a pod in the cluster.
   - [Route Visualization](#route-visualization)
   - [Message Tracing & Debugging](#message-tracing--debugging)
   - [Latency Waterfall](#latency-waterfall)
+  - [Debug Together with an AI Agent](#debug-together-with-an-ai-agent)
   - [Safe to Run Outside Development](#safe-to-run-outside-development)
   - [Health Monitoring](#health-monitoring)
   - [Real-time Metrics](#real-time-metrics)
@@ -39,6 +40,7 @@ your laptop and in SIT, UAT or a pod in the cluster.
   - [Running CamelBee Outside Development](#running-camelbee-outside-development)
   - [All configuration properties](#all-configuration-properties)
   - [Securing the CamelBee Endpoints](#securing-the-camelbee-endpoints)
+  - [Debugging with an AI Agent](#debugging-with-an-ai-agent)
   - [Detailed Documentation](#detailed-documentation)
 - [License](#license)
 
@@ -107,6 +109,12 @@ exhausted, then the `direct://deadLetter` tail. Both flows were started by a tim
 there was no caller for the failure to be reported to.
 
 ![Retries and dead-lettering in the waterfall](images/debugger_retries.png)
+
+### Debug Together with an AI Agent
+- Connect Claude Code, Cursor or another AI agent to a **running application** and ask: "order 4711 failed, what happened?"
+- The agent finds the failed flow, and **opens the exact message in your CamelBee UI** with a note. You keep looking at the same screen, and you can switch this off at any time.
+- Every box of the diagram can show the **code and settings** of its route, and you can ask the agent about it.
+- Off by default. The agent needs its own token and sees only what is left after masking.
 
 ### Safe to Run Outside Development
 - Tracing starts **off**, and once on it stops itself after a configurable period of inactivity, so it cannot be left running by accident.
@@ -268,7 +276,7 @@ Add the CamelBee core dependency:
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-core</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 ```
 
@@ -282,6 +290,7 @@ camelbee:
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -318,7 +327,7 @@ Add the CamelBee core dependency. `spring-boot-starter-web` and `camel-spring-bo
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 <!-- supplied by your application, at your versions -->
 <dependency>
@@ -341,6 +350,7 @@ camelbee:
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -391,7 +401,7 @@ Add the CamelBee core dependency, together with `camel-platform-http-main` (Came
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -425,6 +435,7 @@ camelbee.tracer-enabled = true
 camelbee.tracer-max-idle-time = 60000
 camelbee.tracer-max-messages-count = 10000
 camelbee.tracer-max-body-length = 100000
+camelbee.tracer-max-total-size = 50MB
 camelbee.metrics-enabled = true
 camelbee.logging-enabled = false
 # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
@@ -454,7 +465,7 @@ camel.server.port = 8080
 Camel K runs integrations on the **Camel Quarkus** runtime, but pins an older Camel than this project's main build (Camel 4.8.5 vs 4.24). Use `camelbee-quarkus-core-camelk` — the same sources built against Camel K's baseline. Declare everything in your integration file's modeline (the core's CDI beans are auto-discovered because the jar ships a Jandex index):
 
 ```java
-// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:4.3.0
+// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:5.0.0
 // camel-k: dependency=camel:direct
 // camel-k: dependency=camel:log
 // camel-k: build-property=camelbee.context-enabled=true
@@ -522,7 +533,7 @@ Only suitable for new projects without an existing parent POM. The starters are 
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-starter</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </parent>
 ```
 
@@ -536,6 +547,7 @@ camelbee:
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -570,7 +582,7 @@ quarkus:
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-starter</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </parent>
 ```
 
@@ -584,6 +596,7 @@ camelbee:
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -631,7 +644,7 @@ public class YourApplication {
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-starter</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </parent>
 ```
 
@@ -661,6 +674,7 @@ camelbee.tracer-enabled = true
 camelbee.tracer-max-idle-time = 60000
 camelbee.tracer-max-messages-count = 10000
 camelbee.tracer-max-body-length = 100000
+camelbee.tracer-max-total-size = 50MB
 camelbee.metrics-enabled = true
 camelbee.logging-enabled = false
 # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
@@ -698,7 +712,7 @@ provided `pom-custom.xml` and add it as a dependency.
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-quarkus-core-custom</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 ```
 
@@ -712,6 +726,7 @@ camelbee:
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -743,7 +758,7 @@ quarkus:
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-springboot-core-custom</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 ```
 
@@ -757,6 +772,7 @@ camelbee:
   tracer-max-idle-time: 60000
   tracer-max-messages-count: 10000
   tracer-max-body-length: 100000
+  tracer-max-total-size: 50MB
   logging-enabled: true
   # A login is required by default. Set a password (or CAMELBEE_PASSWORD), or set
   # auth-enabled: false to leave it open (see Securing the CamelBee Endpoints).
@@ -801,7 +817,7 @@ public class YourApplication {
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core-custom</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -828,6 +844,7 @@ camelbee.masked-keys = password,passwd,secret,token,authorization,auth,apikey,ac
 camelbee.tracer-body-enabled = true
 # characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
 camelbee.tracer-max-body-length = 100000
+camelbee.tracer-max-total-size = 50MB
 ```
 
 To trace one transaction in a busy application, type an order id or correlation id into the amber
@@ -851,10 +868,16 @@ started; nothing else has to be set. Same names on all runtimes — `camelbee.*`
 | `camelbee.route-configurer-enabled` | `true` | Attaches the interceptors that record hops. |
 | `camelbee.tracer-enabled` | `false` | Enables the tracer at startup. Off by design — turn it on from the UI instead, no restart needed. |
 | `camelbee.tracer-max-idle-time` | `300000` | Milliseconds of inactivity before the tracer switches itself off. |
-| `camelbee.tracer-max-messages-count` | `1000` | Cap on retained traced messages; the UI warns when it is hit. |
+| `camelbee.tracer-max-messages-count` | `1000` | Cap on retained traced messages, at most `10000`; the UI warns when it is hit. |
 | `camelbee.tracer-body-enabled` | `true` | Set `false` to never capture body text at all — the only hard guarantee. |
 | `camelbee.tracer-max-body-length` | `100000` | Characters of each body kept, after redaction; a longer body is cut and marked `... [truncated, N chars total]`, in the UI and the log alike. The capture filter, the UI search and the logged `size` see only the part that was kept. Does not affect headers. `0` or less keeps bodies whole. |
-| `camelbee.masking-enabled` | `true` | Redacts sensitive values out of traced headers and bodies at the point of capture. |
+| `camelbee.tracer-max-total-size` | `50MB` | Memory for all traced messages together (estimate). When it is reached, recording stops and the UI warns, as with the message count. `0` for no limit. |
+| `camelbee.mcp.enabled` | `false` | Lets AI agents use the debugger, at `/camelbee/mcp`. See [Debugging with an AI Agent](#debugging-with-an-ai-agent). |
+| `camelbee.mcp.token` | *(none)* | The token an agent has to send. Set it, or via `CAMELBEE_MCP_TOKEN`; use a random one of at least 24 characters. Blank means one is generated at startup and logged. |
+| `camelbee.mcp.trigger-enabled` | `false` | Lets an agent also send test messages to `direct:` and `seda:` routes. What the route does really happens, so only use this for development and test. |
+| `camelbee.code-enabled` | `false` | Shows the code and settings of a route in the UI, with a button on every box of the diagram. Needs the login. |
+| `camelbee.voice-enabled` | `true` | Offers the microphone and "Read answers aloud" in the chat with an AI agent. Each user still has to switch them on. `false` removes both for everybody. |
+| `camelbee.masking-enabled` | `true` | Redacts sensitive values out of traced headers, bodies and exception texts at the point of capture. |
 | `camelbee.masked-keys` | *(19 built-in keys)* | Comma-separated list that **replaces** the built-in one, rather than adding to it: `password, passwd, secret, token, authorization, auth, apikey, accesskey, privatekey, credential, creditcard, cardnumber, cardno, cvv, cvc, iban, ssn, pin, otp`. A key is matched whole-word and separator-insensitively, so `apikey` covers `X-Api-Key`, `api_key` and `apiKey`, and `userPassword` is caught by `password` - but `shipping` is not caught by `pin`. |
 | `camelbee.auth-enabled` | `true` | Requires a login for the UI and REST API. Leave on outside a laptop. |
 | `camelbee.username` | `camelbee` | Login user when authentication is on. |
@@ -893,7 +916,7 @@ recorded*, authentication governs *who may read it* — you want both.
 | `camelbee.auth-enabled` | **`true`** | Require a login. Setting it `false` logs a warning at startup. |
 | `camelbee.username` | `camelbee` | The login name. Not a secret. |
 | `camelbee.password` | *(generated)* | Blank means one is generated at startup and written to the log. |
-| `camelbee.session-timeout` | `120000` (2 min) | Idle window. Each request re-issues the token, so an active session never expires and an abandoned one does. |
+| `camelbee.session-timeout` | `120000` (2 min) | Idle window. Each request re-issues the token, so an active session never expires and an abandoned one does. The UI's own contact with an AI agent does not count. |
 
 **Five wrong passwords from one address block its logins for a minute** (HTTP 429). Behind a proxy that
 hides client addresses, everyone shares that wait. Sessions that are already open are not affected.
@@ -933,6 +956,142 @@ altogether, is in the **Securing the CamelBee endpoints** section of your core R
 [Quarkus](https://github.com/camelbee/camelbee/blob/main/core/quarkus-core/README.md#securing-the-camelbee-endpoints) ·
 [Spring Boot](https://github.com/camelbee/camelbee/blob/main/core/springboot-core/README.md#securing-the-camelbee-endpoints) ·
 [Standalone](https://github.com/camelbee/camelbee/blob/main/core/standalone-core/README.md#securing-the-camelbee-endpoints)
+
+### Debugging with an AI Agent
+
+CamelBee can act as an MCP server, so that an AI agent can use the debugger of a running application.
+It is off by default. Turn it on with:
+
+```properties
+camelbee.context-enabled = true
+camelbee.mcp.enabled = true
+camelbee.mcp.token = ${CAMELBEE_MCP_TOKEN:}
+# optional: the code button on the boxes of the diagram
+camelbee.code-enabled = true
+```
+
+Then connect your agent. The address is `/camelbee/mcp`, on the same port as the CamelBee UI.
+
+**A project from the CamelBee generator or archetype** has all of this for Claude Code, OpenCode, Codex and Cursor. Start your
+agent in its folder and type `/cb-connect` (`$cb-connect` in Codex): it starts the service, helps you to connect and gives you
+the login of the UI.
+
+**Any other project:** copy the files for your agent from [docs/ai-agents](docs/ai-agents), once. If you already have such
+a file, add the contents to it.
+
+| Agent | Copy | To |
+|---|---|---|
+| Claude Code | `claude-code/mcp.json` | `.mcp.json` |
+| | `claude-code/settings.json` | `.claude/settings.json` |
+| | `claude-code/camelbee-listen.sh` | `.claude/` |
+| | `headers.sh` | `.camelbee/` |
+| Codex | `codex.toml` | `.codex/config.toml` |
+| | `headers.sh` | `.camelbee/` |
+| OpenCode | `opencode.json` | `opencode.json` |
+| Cursor | `cursor.json` | `.cursor/mcp.json` |
+
+They let the agent use the debugger, but it has to ask you before it sends a test message. Put your token in the files
+that they read, and keep these out of Git:
+
+```bash
+mkdir -p .camelbee
+echo "CAMELBEE_MCP_TOKEN=YOUR_TOKEN" > .camelbee/agent.env   # Claude Code and Codex
+printf YOUR_TOKEN > .camelbee/token                          # OpenCode
+printf '.camelbee/agent.env\n.camelbee/token\n' >> .gitignore
+```
+
+Cursor takes the token from the environment variable `CAMELBEE_MCP_TOKEN`, so start it from a terminal that has it. The files use
+port 8080; change the address if yours is different. For Claude Code you can also set `CAMELBEE_MCP_URL`.
+
+Start your application with the same token, and then your agent in the folder of your project. When the application was started
+later, connect again: with `/mcp` and **Reconnect** in Claude Code, or by starting the other agents again.
+
+**Another agent:** add an MCP server of type HTTP with that address and the header `Authorization: Bearer YOUR_TOKEN`.
+
+"Failed" or a 401 means that the application is not running, or that the token is missing or wrong.
+
+Start the agent in the folder of your project, so that it can also read the source code. Then ask, for example:
+
+- "Order 4711 failed. Find out why and show it to me in CamelBee."
+- "Which backend is the slowest?"
+- "Explain this service to me step by step."
+- "Prepare a review of this service for me. The design is in `docs/hld.md`."
+
+**In a test environment (SIT, UAT)** the agent is just as useful: a tester reports a problem, and the agent finds the request, the
+failing code and the cause. Everything is off by default, so you decide per environment:
+
+| | Your computer | SIT, UAT | Production |
+|---|---|---|---|
+| `camelbee.mcp.enabled` | on | on while you need it | **never** |
+| `camelbee.mcp.trigger-enabled` (test messages) | if you like | leave it off: the systems behind it are shared | **never** |
+| `camelbee.code-enabled` | on | if you like | off |
+
+- Use a different long random token for each environment, from your secret store, and keep the login of the UI on.
+- Don't open `/camelbee` to the internet. The simplest way in is a tunnel, for example
+  `kubectl port-forward pod/YOUR_POD 8080:8080`. Your agent then connects to `localhost` as always. It also keeps you on one pod,
+  and that matters: each pod only knows its own messages.
+- Only with test data. What the agent reads goes to the company behind its AI model, and masking only hides the fields it knows.
+  Ask in your company whether that is allowed.
+- Check out the version of the source code that runs there, or the agent explains the wrong code.
+
+**To chat from the UI** with Claude Code and the files above, just write: it answers by itself. Tell another agent once:
+"listen to CamelBee". From then on you can write in the
+**Chat** panel of the UI, and the agent answers there. It stops after 30 minutes without a message, because
+waiting uses a little of your AI plan too.
+
+You can also **speak** instead of typing, and let the browser **read the answers aloud**. See
+[Voice](docs/camelbee_userguide.md#voice) in the user guide, also for where your voice goes.
+
+| What the agent can do | Tools |
+|---|---|
+| Learn about the application | `get_overview`, `get_routes`, `get_route_code` |
+| Find and read messages | `find_flows`, `get_flow`, `get_message`, `get_statistics` |
+| Control tracing | `set_tracing`, `clear_messages` |
+| Check the application | `get_metrics`, `get_health` |
+| Explain the service | `start_tutorial` |
+| Guide your review | `start_review`, `get_review` |
+| Send a test message, when you allow it | `send_to_route` |
+| Work with you in the UI | `show_in_ui`, `get_ui_selection`, `get_ui_questions`, `wait_for_ui_questions`, `answer_ui_question` |
+
+The agent cannot change anything in the application, except turning tracing on or off and clearing the
+recorded messages. It cannot send messages to your routes either, unless you allow that.
+
+**To let the agent send test messages,** for example to make an error happen again and show you where it
+comes from, set `camelbee.mcp.trigger-enabled = true`. It can then use the tool `send_to_route`:
+
+- Only for development and test. The route really runs: it stores data and calls other systems. It also skips
+  the login and the checks of the interface in front of it.
+- Only routes that start with `direct:` or `seda:`, and that accept text such as JSON. For a route that needs a
+  Java object, let the agent call your REST or other interface.
+- Headers that can change where a message goes are refused: those of Camel itself (`Camel...`, and `kafka....` of older versions) mail recipients (`To`, `Cc`, `Bcc`) and
+  `JMSReplyTo`. Other components can have such headers too, so allow this only for routes you trust it with.
+- CamelBee tells the agent to ask you first, and Claude Code asks you before it uses a tool. Don't choose
+  "always allow" for this one. CamelBee itself cannot check that you agreed, and an agent that may run commands
+  such as `curl` without asking can get past the question.
+
+**In the UI** you see whether an agent is active and what it wants to tell you. Clear **Let the agent
+move my screen** if it should not open things for you. This part needs the login
+(`camelbee.auth-enabled = true`); without it the agent can still read, but not use your screen.
+
+**The code button** (`</>`) on a box opens the route as Camel loaded it and the settings it uses. On a
+backend it opens the routes that call it. While an agent is active you can also ask it for the Java
+class, or ask a question about the route. When something fails, it can mark the failing lines in the source
+and [suggest a change](docs/camelbee_userguide.md#the-code-button). Add `camel-yaml-io` (on Quarkus:
+`camel-quarkus-yaml-io`) to your application to see the complete route; otherwise CamelBee shows a short version of it.
+
+**What to know before you turn it on:**
+
+- What the agent reads goes to the company behind its AI model. Masking is applied first, but like any
+  masking it cannot recognise everything. Use test data, or set `camelbee.tracer-body-enabled = false`.
+- Traced messages can contain text from outside, such as a name a customer typed. An agent could take
+  it for an instruction. CamelBee tells the agent that it is data, but let your agent ask before it
+  changes files or runs commands.
+- Everybody with the login of the UI can write to an agent that is listening. The agent is told to ask you in
+  its own window before it changes files or runs commands. Let it listen only where you trust the users of the UI.
+- Keep `/camelbee` inside your network and use TLS, as for the UI. Five wrong tokens from one address
+  block it for a minute.
+
+While `camelbee.mcp.enabled` is `false`, the address answers 404 and costs nothing.
 
 ### Detailed Documentation
 

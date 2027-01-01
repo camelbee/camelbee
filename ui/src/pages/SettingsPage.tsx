@@ -1,4 +1,11 @@
+import { useVoices } from '@/hooks/useVoices';
+import { useAgentStore } from '@/store/agentStore';
 import { useSettingsStore } from '@/store/settingsStore';
+import { readAloud, stopReading, voiceLanguage as languageOf } from '@/utils/speech';
+
+const VOICE_LANGUAGES = ['en-US', 'en-GB', 'nl-NL', 'de-DE', 'fr-FR', 'es-ES', 'it-IT', 'pt-BR', 'pt-PT', 'pl-PL',
+  'sv-SE', 'da-DK', 'nb-NO', 'fi-FI', 'cs-CZ', 'tr-TR', 'uk-UA', 'hi-IN', 'ja-JP', 'ko-KR', 'zh-CN'];
+const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
 
 export function SettingsPage() {
   const {
@@ -9,7 +16,11 @@ export function SettingsPage() {
     metricsHistory, setMetricsHistory,
     metricsRefreshRate, setMetricsRefreshRate,
     maxTextFieldChars, setMaxTextFieldChars,
+    voiceLanguage, setVoiceLanguage,
+    voice, setVoice,
   } = useSettingsStore();
+  const voiceEnabled = useAgentStore((s) => s.enabled && s.voiceEnabled);
+  const voices = useVoices(languageOf(voiceLanguage));
 
   return (
     <div className="flex flex-1 items-center justify-center">
@@ -119,6 +130,54 @@ export function SettingsPage() {
           />
           <span className="text-sm text-gray-500 dark:text-gray-400">characters [1000 to 30000]</span>
         </Row>
+
+        {/* Language of the microphone and of reading aloud, in the chat */}
+        {voiceEnabled && (
+          <Row label="voice language">
+            <select
+              aria-label="voice language"
+              value={voiceLanguage}
+              onChange={(e) => setVoiceLanguage(e.target.value)}
+              className="w-72 rounded border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm text-gray-800 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+            >
+              <option value="">Same as the browser</option>
+              {VOICE_LANGUAGES.map((l) => (
+                <option key={l} value={l}>{languageNames.of(l)}</option>
+              ))}
+            </select>
+          </Row>
+        )}
+        {voiceEnabled && voices.length > 0 && (
+          <Row label="voice that reads answers">
+            <select
+              aria-label="voice that reads answers"
+              value={voices.some((v) => v.voiceURI === voice) ? voice : ''}
+              onChange={(e) => setVoice(e.target.value)}
+              className="w-52 rounded border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm text-gray-800 focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+            >
+              <option value="">Automatic</option>
+              {[true, false].map((local) => {
+                const group = voices.filter((v) => v.localService === local);
+                return group.length > 0 && (
+                  <optgroup key={String(local)} label={local ? 'On this computer' : 'Online: the text goes to their maker'}>
+                    {group.map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>{v.name} [{v.lang.replace('_', '-')}]</option>
+                    ))}
+                  </optgroup>
+                );
+              })}
+            </select>
+            <button
+              onClick={() => {
+                stopReading();
+                readAloud('CamelBee 1, 2, 3.', languageOf(voiceLanguage), voice, 'test', () => {});
+              }}
+              className="w-[72px] rounded bg-gray-200 py-1.5 text-sm text-gray-700 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+            >
+              Try it
+            </button>
+          </Row>
+        )}
 
       </div>
     </div>

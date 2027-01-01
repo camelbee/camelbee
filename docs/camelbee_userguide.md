@@ -18,6 +18,12 @@
   - [Signing In](#signing-in)
   - [Restricting Who Can Reach CamelBee](#restricting-who-can-reach-camelbee)
   - [One More Way Traced Data Leaves the Application](#one-more-way-traced-data-leaves-the-application)
+- [Working with an AI Agent](#working-with-an-ai-agent)
+  - [What You See](#what-you-see)
+  - [Chat](#chat)
+  - [Listening All the Time](#listening-all-the-time)
+  - [Voice](#voice)
+  - [The Code Button](#the-code-button)
 - [Metrics Page](#metrics-page)
   - [Metrics Topology](#metrics-topology)
   - [Metrics Detail Modal](#metrics-detail-modal)
@@ -176,6 +182,10 @@ The grips also respond to the arrow keys once focused. Sizes are remembered acro
 
 ---
 
+To see more of a panel, click the square next to its ✕. The message, code, chat and waterfall panels can all fill the
+page this way. Click it again to get the old size back. A panel also makes room by itself when an AI agent shows you
+something, or when you click a bar in a maximized waterfall.
+
 ## Using CamelBee in Production
 
 CamelBee's tracer is designed to be safe to switch on outside development: it starts **off**, and it
@@ -208,6 +218,10 @@ untouched. If a body must never be captured under any circumstances, set
 `camelbee.tracer-body-enabled = false`, which reads no body text at all. Note that this setting does
 **not** affect headers — redaction is what protects those.
 
+The text of an exception is redacted and cut like a body, because it often quotes a URL or a piece of
+the payload. It is also recorded when bodies are switched off, and a value in a plain sentence, without
+a key in front of it, is not recognised.
+
 ### Limiting the Size of Traced Bodies
 
 Every traced message is held in memory and sent to the UI, so CamelBee keeps the first 100000
@@ -215,6 +229,10 @@ characters of each body. A longer body is redacted first, then cut, and ends in
 `... [truncated, N chars total]`. Set `camelbee.tracer-max-body-length` to change that; `0` keeps
 bodies whole. The capture filter and the UI search see only the part that was kept. Headers are not
 cut.
+
+All messages together are limited as well: to `camelbee.tracer-max-messages-count` (at most 10000) and
+to `camelbee.tracer-max-total-size` (default `50MB`, `0` for no limit). When one of them is reached,
+recording stops and the UI shows a warning. Clear the messages to record again.
 
 ### Tracing a Single Transaction
 
@@ -245,7 +263,8 @@ login form rather than the debugger.
   look for it.
 - Your session lasts as long as you are using it. Each request extends it, and it ends after two
   minutes of inactivity (`camelbee.session-timeout`) — so a tab left open on a shared screen stops
-  being a way in.
+  being a way in. While tracing runs that you started in this tab, the UI keeps asking for
+  messages, which extends it too. Its contact with an AI agent does not, nor does tracing that an agent started.
 - The session belongs to the browser tab. Closing the tab signs you out.
 
 If an application runs with `camelbee.auth-enabled: false` — as the CamelBee samples do — no login
@@ -295,6 +314,127 @@ If it is switched on, every message is written for as long as the application ru
 production setups logs are shipped to a central platform with a broader audience and a much longer
 retention than a debugging session. Leave `camelbee.logging-enabled` off in production unless you
 deliberately want traced payloads in your log pipeline.
+
+---
+
+## Working with an AI Agent
+
+An AI agent such as Claude Code can use CamelBee together with you. How to turn it on and connect one is
+in the [README](../README.md#debugging-with-an-ai-agent). It is off by default, and needs the login.
+
+### What You See
+
+A bar under the menu shows whether an agent used the debugger in the last five minutes.
+
+- When the agent wants to show something, CamelBee opens it: a message, a complete flow in the
+  waterfall, a connection, a route, its code or settings, or the metrics charts. Ask "show me the code of this route"
+  and the [code panel](#the-code-button) opens; the agent can also put the Java class of your project there.
+  A flow or route it points at gets a purple border.
+- It can also use the message filter, the timeline, the waterfall and the metrics diagram, make a panel fill the page
+  and close panels. So you can ask "go through this request step by step". Steps follow each other every three seconds.
+- Its note appears under the bar, marked **From the AI agent**. Close it with the cross.
+- Clear **Let the agent move my screen** to keep your screen as it is. Your browser remembers this.
+- You can ask the agent about what you are looking at: "why is this one slow?" It knows the page, the
+  filter, the timeline position and what is selected, with its numbers.
+- When the agent turns tracing on or off, your button changes with it.
+
+To show a message, CamelBee clears your filter and moves the timeline to the end.
+
+### Tutorial
+
+New to this service? Click **Tutorial** in the bar and **Ask for a tutorial**, or tell your agent: "explain this service to me
+step by step". It starts with what the service is for, and then follows one request through it.
+
+- The diagram and the code panel follow each step. You also see the matching part of your design document and a recorded
+  message, when the agent has them. Turn tracing on and send a request first to get real messages.
+- **Read aloud** reads each step to you. With **Go on by itself** the next step opens three seconds after the reading.
+  It waits while you write or say something in the chat, and until the answer is there.
+- Ask in the chat about the step you are on: the agent knows which one it is.
+- The last step names the routes that were not explained. CamelBee finds these itself.
+
+The explanation comes from an AI and can be wrong. A tutorial is not a review.
+
+### Guided Review
+
+When AI wrote a service, a person still has to do the last review. Click **Review** in the bar and **Ask for a review**, or
+tell your agent: "prepare a review of this service for me, the design is in `docs/hld.md`". The agent makes a list of
+things to look at. For each one you see:
+
+- **The route** in the diagram and its code, opened for you.
+- **What to check and why,** from the agent, and the matching part of your design document.
+- **What CamelBee knows itself,** in yellow: the agent left this route out, no route was named for this part of the
+  design, the route has not run yet, or no error was recorded in it yet. Turn tracing on and use the application, and
+  these change while you look.
+
+Click **Looks good** or **Not OK…** and say what is wrong. With **Save and tell the agent** it can start on it right away.
+The agent can read what you decided, but it cannot mark anything itself.
+
+- The agent quotes the design. Look in the document itself when it matters: a quote can be wrong or incomplete.
+- "Has run" and "error" come from the recorded messages. They tell what happened, not that it was right.
+- The review is gone when the application restarts, because the code may be different then. Ask the agent to start it
+  again: each step shows what you said before, as long as you were not signed out in the meantime.
+- Everybody with the login of the UI sees the same review and can change its marks.
+
+### Chat
+
+Click **Chat** in the bar to talk with your agent next to any page. Tell the agent once in its own window:
+"listen to CamelBee". While it listens, the dot in the panel is green, and it answers by itself.
+
+- It knows what you have open, so you can ask "why is this one slow?". The panel shows what "this one" is.
+- The conversation stays when you reload the page. It is gone when you close the browser tab or your login ends.
+
+### Listening All the Time
+
+With Claude Code you do not have to say "listen to CamelBee". Two hooks start a small script that waits in the
+background and wakes Claude Code when somebody writes in the chat. Waiting uses no tokens, and it goes on until you
+close Claude Code.
+
+A project from the CamelBee generator or archetype has the script and the hooks; type `/cb-connect` in Claude Code there. For
+any other project, copy the files as described in
+[Debugging with an AI Agent](../README.md#debugging-with-an-ai-agent). The script needs `sh` and `curl`.
+
+Without a token the script does nothing, so the files can be in a project that is shared. The application does not have to
+run yet: the script keeps trying.
+
+Everybody with the login of the UI can start your agent this way. Use it only where you trust them all.
+
+### Voice
+
+- **Speak:** click the microphone in the chat and talk. Your words appear in the text box, where you can correct
+  them before you send. The microphone goes off when you click it again, type, send, close the chat or go to another
+  browser tab.
+- **Read answers aloud:** tick this in the chat. New answers are read, without the code. **Stop reading** ends it.
+- **Keep listening:** tick this in the chat for a conversation without clicking. What you say is sent after 3 seconds
+  of silence; **Don't send** stops it. The microphone waits while an answer is read and while you type. It goes off
+  when you untick it, close the chat or reload the page, and after 10 minutes without a word. In another browser tab
+  it is silent. Everything that is heard goes to your agent, so also what others near you say.
+- **Language:** it is the one of your browser. Choose another under **Settings**, "voice language".
+- **Voice:** choose under **Settings**, "voice that reads answers", and click **Try it**. The list has the voices of your
+  computer and of your browser, so it differs per computer and browser. Online voices send the answer to their maker.
+
+Both are part of the browser, so CamelBee never gets the sound. **Most browsers send your voice to their maker**, such as
+Google, Microsoft or Apple, to turn it into text. Do not say anything they may not hear. For reading aloud, CamelBee
+uses a voice of your own computer when it has one for your language, unless you choose another; otherwise the browser
+chooses, and may send the text to its maker too.
+
+The microphone works on `https` and on `localhost`, in Chrome, Edge and Safari. It is not shown elsewhere. To remove
+both for everybody, set `camelbee.voice-enabled = false`.
+
+### The Code Button
+
+With `camelbee.code-enabled = true` every box of the diagram has a `</>` button. Click it, or anywhere on the box, to open a panel with:
+
+- **Route:** the route as Camel loaded it. For a backend, choose which of the routes that call it.
+- **Settings:** the settings the route uses, with their values. Sensitive values are masked.
+- **Java class** and **Ask the agent:** these send a question to the agent, and the answer appears in
+  the panel. They are grey until an agent has been active. It answers by itself while it is listening.
+
+**When something fails,** ask the agent "show me the code that fails and how to fix it". It opens the source with the
+failing lines in red. When it has a suggestion, **Suggested change** shows what goes and what comes. CamelBee works
+out that difference from both versions, so you see every line that changes, also one the agent did not mention.
+
+**Ask to make this change** sends that request to your agent. CamelBee itself never changes a file: the agent does
+that in your project, after you agreed in its own window. Run your tests afterwards.
 
 ---
 

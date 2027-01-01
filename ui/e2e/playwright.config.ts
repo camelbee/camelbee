@@ -26,11 +26,13 @@ const uiPort = process.env.E2E_UI_PORT ?? '18081';
  * The main instance runs open so the other specs can drive the API without threading a login through
  * every one of them - which leaves the login itself covered only by unit tests (the form) and
  * integration tests (the 401s). Nothing typed a password into the real form in a real browser. This
- * instance exists for exactly that, and `auth.spec.ts` is the only file that runs against it.
+ * instance exists for that, in `auth-required.spec.ts`, and for `agent.spec.ts`: the UI only works
+ * together with an AI agent when there is a login.
  */
 const authAppPort = process.env.E2E_AUTH_APP_PORT ?? '18082';
 const authUiPort = process.env.E2E_AUTH_UI_PORT ?? '18083';
 
+export const AUTH_APP_URL = `http://localhost:${authAppPort}`;
 export const APP_URL = `http://localhost:${appPort}`;
 export const UI_URL = `http://localhost:${uiPort}`;
 export const AUTH_UI_URL = `http://localhost:${authUiPort}`;
@@ -38,6 +40,9 @@ export const AUTH_UI_URL = `http://localhost:${authUiPort}`;
 /** The credentials the protected instance is started with. */
 export const AUTH_USERNAME = 'camelbee';
 export const AUTH_PASSWORD = 'e2e-secret';
+
+/** The token an AI agent uses on the protected instance; the main one has agents switched off. */
+export const MCP_TOKEN = 'e2e-token-of-more-than-24-characters';
 
 /** Long enough that the timer route never fires during a run. */
 const SILENT_TIMER_MS = '86400000';
@@ -68,13 +73,13 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /auth-required\.spec\.ts/,
+      testIgnore: /(auth-required|agent)\.spec\.ts/,
     },
     {
-      // the protected instance; only the login specs run here
+      // the protected instance; only the login and AI agent specs run here
       name: 'chromium-auth',
       use: { ...devices['Desktop Chrome'], baseURL: AUTH_UI_URL },
-      testMatch: /auth-required\.spec\.ts/,
+      testMatch: /(auth-required|agent)\.spec\.ts/,
     },
   ],
 
@@ -104,6 +109,9 @@ export default defineConfig({
         '-Dcamelbee.auth-enabled=true',
         `-Dcamelbee.username=${AUTH_USERNAME}`,
         `-Dcamelbee.password=${AUTH_PASSWORD}`,
+        '-Dcamelbee.mcp.enabled=true',
+        `-Dcamelbee.mcp.token=${MCP_TOKEN}`,
+        '-Dcamelbee.code-enabled=true',
         `-Dcamelbee.sample.self-url=http://localhost:${authAppPort}`,
         `-Dcamelbee.sample.timer-period=${SILENT_TIMER_MS}`,
         `-Dcamelbee.sample.timer-delay=${SILENT_TIMER_MS}`,

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useAgentStore } from './agentStore';
 
 /**
  * Session state for the CamelBee UI.
@@ -36,6 +37,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
   },
   setError: (error) => set({ error }),
   logout: () => {
+    // a conversation can contain what the user saw
+    useAgentStore.getState().forget();
     sessionStorage.removeItem(TOKEN_KEY);
     set({ token: null, error: null });
   },

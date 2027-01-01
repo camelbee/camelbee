@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { RouteNodeData } from '@/utils/routeGraph';
 import { getComponentColors } from '@/utils/colorMap';
+import { useDebuggerStore } from '@/store/debuggerStore';
 
 export interface MetricsRouteNodeData extends RouteNodeData {
   exchangesTotal?: number;
@@ -30,6 +31,9 @@ function MetricsRouteNodeInner({ data }: Props) {
     ? `${colors.nodeBg} text-white`
     : 'bg-white dark:bg-gray-800';
 
+  // the route an AI agent pointed at, as in the debugger
+  const highlighted = useDebuggerStore((st) => !!data.routeId && st.highlightedRouteId === data.routeId);
+
   return (
     <>
       <Handle type="target" position={Position.Left} className="!bg-gray-400 dark:!bg-gray-500" />
@@ -43,7 +47,9 @@ function MetricsRouteNodeInner({ data }: Props) {
 
         {/* Node */}
         <div
-          className={`flex items-center gap-2 rounded-lg border-l-4 px-3 py-2 shadow-md ${colors.border} ${bgClass}`}
+          className={`flex items-center gap-2 rounded-lg border-l-4 px-3 py-2 shadow-md ${colors.border} ${bgClass} ${
+            highlighted ? 'ring-4 ring-violet-500' : ''
+          }`}
           style={{ width: 200, minHeight: 50 }}
         >
           <div className="min-w-0 flex-1">

@@ -6,6 +6,8 @@ export type MessageType = 'REQUEST' | 'RESPONSE' | 'ERROR_RESPONSE';
 
 /** Matches Java: org.camelbee.debugger.model.exchange.Message */
 export interface Message {
+  /** Number of the message on the server, in recording order; not reused after a clear. */
+  id: number;
   exchangeId: string;
   exchangeEventType: MessageEventType;
   messageBody: string | null;
@@ -42,7 +44,7 @@ export interface MessageListInfo {
   addVersion: number;
   lastModified: string;
   lastResetTime: string;
-  /** True once camelbee.tracer-max-messages-count has been hit and messages are being dropped. */
+  /** True once the most messages or the total size has been reached and messages are being dropped. */
   capReached: boolean;
 }
 

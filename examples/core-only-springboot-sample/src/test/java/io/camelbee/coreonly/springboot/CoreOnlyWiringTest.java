@@ -58,6 +58,20 @@ class CoreOnlyWiringTest {
   }
 
   @Test
+  void answersAnAiAgent() {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setBearerAuth("core-only-sample-token-of-the-build");
+    headers.setContentType(MediaType.APPLICATION_JSON);
+
+    ResponseEntity<String> response = restTemplate.exchange("/camelbee/mcp", HttpMethod.POST, new HttpEntity<>(
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_overview\"}}", headers),
+        String.class);
+
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    assertThat(response.getBody()).contains("camelVersion");
+  }
+
+  @Test
   void servesTheEmbeddedUi() {
     // Accept: text/html on purpose - the UI routing controller forwards a client-side route to the
     // single page only for HTML requests, so that /camelbee/routes still reaches the REST endpoint.

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { buildFlows, spanGeometry, visibleSpans, type Flow } from './waterfall';
+import { buildFlows, failedEndings, spanGeometry, visibleSpans, type Flow } from './waterfall';
 import { makeMessage } from '@/test/factories';
+import type { Message } from '@/types';
 
 /** SENDING/SENT pair for one hop. `at` is when the hop finished; `took` its duration. */
 function hop(
@@ -918,5 +919,39 @@ describe('geometry after the row cap', () => {
       expect(offsetPct).toBeGreaterThanOrEqual(0);
       expect(offsetPct + widthPct).toBeLessThanOrEqual(100);
     }
+  });
+});
+
+describe('flows that fail in a step of their own', () => {
+  const ending = (over: Partial<Message> = {}) =>
+    makeMessage({
+      exchangeEventType: 'COMPLETED', messageType: 'ERROR_RESPONSE', routeId: null, endpoint: 'timerRoute',
+      timeStamp: '2000', exception: 'no stock', ...over,
+    });
+
+  it('marks a flow as failed although every hop was fine', () => {
+    const hops = hop('ex-1', 'mock:a', 1010, 10);
+    expect(buildFlows(hops)[0]!.hasError).toBe(false);
+    const [flow] = buildFlows(hops, [ending()]);
+    expect(flow).toMatchObject({ hasError: true, error: 'no stock' });
+    expect(flow!.spans).toHaveLength(1);
+  });
+
+  it('shows a flow that failed before it sent anything', () => {
+    const flows = buildFlows([], [ending({ exchangeId: 'alone' })]);
+    expect(flows).toHaveLength(1);
+    expect(flows[0]).toMatchObject({ rootExchangeId: 'alone', fromRouteId: 'timerRoute', hasError: true, spans: [], durationMs: 0 });
+  });
+
+  it('counts a failed child for the flow it belongs to', () => {
+    const flows = buildFlows(hop('root', 'mock:a', 1010, 10), [ending({ exchangeId: 'child', parentExchangeId: 'root' })]);
+    expect(flows).toHaveLength(1);
+    expect(flows[0]!.hasError).toBe(true);
+  });
+
+  it('takes only the endings with an error', () => {
+    const good = ending({ messageType: 'RESPONSE' });
+    const bad = ending();
+    expect(failedEndings([good, bad, makeMessage()])).toEqual([bad]);
   });
 });

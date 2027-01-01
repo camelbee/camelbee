@@ -8,6 +8,7 @@ import {
   useEdgesState,
   type NodeTypes,
   type EdgeTypes,
+  type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { CamelBeeContext, Message } from '@/types';
@@ -18,12 +19,14 @@ import {
   makeEdgeId,
   sanitize,
   truncateLabel,
+  codeTargetOf,
   type RouteNode as RNode,
   type MessageEdge as MEdge,
   type ActiveFlow,
 } from '@/utils/routeGraph';
 import { extractInputUri, extractComponentType } from '@/utils/endpointParser';
 import { matchMessageToEdge, computeEdgeStats } from '@/utils/messageMatching';
+import { useAgentStore } from '@/store/agentStore';
 import { useDebuggerStore } from '@/store/debuggerStore';
 import { useIsDark } from '@/hooks/useTheme';
 import { RouteNode } from './RouteNode';
@@ -58,13 +61,38 @@ export function RouteGraph({ context, onDynamicEdgeAdded }: RouteGraphProps) {
     graphEdgesRef.current = graph.edges;
   }, [graph, clearGeneration, setNodes, setEdges]);
 
+  // Bring the route an AI agent points at into view
+  const instanceRef = useRef<ReactFlowInstance | null>(null);
+  const highlightedRouteId = useDebuggerStore((s) => s.highlightedRouteId);
+  const highlightRoute = useDebuggerStore((s) => s.highlightRoute);
+  const showHighlighted = useCallback(() => {
+    if (!highlightedRouteId) return;
+    void instanceRef.current?.fitView({ nodes: [{ id: makeNodeId(highlightedRouteId) }], maxZoom: 1, duration: 300 });
+  }, [highlightedRouteId]);
+  useEffect(showHighlighted, [showHighlighted]);
+
+  // Box click → its code, when the application allows that
+  const codeEnabled = useAgentStore((st) => st.codeEnabled);
+  const openCode = useAgentStore((st) => st.openCode);
+  const onNodeClick = useCallback(
+    (_: React.MouseEvent, node: RNode) => {
+      if (!codeEnabled) return;
+      const target = codeTargetOf(node.id, node.data, (instanceRef.current?.getEdges() ?? []) as MEdge[]);
+      if (target) openCode(target);
+    },
+    [codeEnabled, openCode],
+  );
+
   // Edge click → select edge for message panel
   const selectEdge = useDebuggerStore((s) => s.selectEdge);
   const selectedEdgeId = useDebuggerStore((s) => s.selectedEdgeId);
 
   const onEdgeClick = useCallback(
     (_: React.MouseEvent, edge: MEdge) => {
-      selectEdge(selectedEdgeId === edge.id ? null : edge.id);
+      const { codeTarget, openCode } = useAgentStore.getState();
+      // the code covers its messages, so the click is meant to bring these back
+      if (codeTarget && selectedEdgeId === edge.id) openCode(null);
+      else selectEdge(selectedEdgeId === edge.id ? null : edge.id);
     },
     [selectEdge, selectedEdgeId],
   );
@@ -339,6 +367,12 @@ export function RouteGraph({ context, onDynamicEdgeAdded }: RouteGraphProps) {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onEdgeClick={onEdgeClick}
+        onNodeClick={onNodeClick}
+        onPaneClick={() => highlightRoute(null)}
+        onInit={(instance) => {
+          instanceRef.current = instance as unknown as ReactFlowInstance;
+          showHighlighted();
+        }}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         fitView

@@ -83,6 +83,12 @@ class CamelBeeAuthServerTest {
   }
 
   @Test
+  @DisplayName("the MCP server for AI agents is off unless it is switched on")
+  void mcpIsOffByDefault() throws Exception {
+    McpEndpointCheck.isNotThere(server);
+  }
+
+  @Test
   @DisplayName("the API needs a token, and the token from a login opens it")
   void tokenOpensTheApi() throws Exception {
     assertThat(send(to("/camelbee/routes")).statusCode()).isEqualTo(401);

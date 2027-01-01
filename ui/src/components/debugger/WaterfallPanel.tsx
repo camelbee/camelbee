@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebuggerStore } from '@/store/debuggerStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useDragResize } from '@/hooks/useDragResize';
+import { useMaximize } from '@/hooks/useMaximize';
+import { MaximizeButton } from '@/components/MaximizeButton';
 import { matchMessageToEdge } from '@/utils/messageMatching';
 import type { MessageEdge } from '@/utils/routeGraph';
-import { buildFlows, spanGeometry, visibleSpans, type Flow, type Span } from '@/utils/waterfall';
+import { buildFlows, failedEndings, spanGeometry, visibleSpans, type Flow, type Span } from '@/utils/waterfall';
 import { getComponentColors } from '@/utils/colorMap';
 
 /** How many flows to render at once. The panel is a recent-traffic view, not a log. */
@@ -32,6 +34,9 @@ export const ALWAYS_SHOW_SLOWEST = 10;
  */
 export const AUTO_COLLAPSE_ABOVE = 3;
 
+/** Enough to recognise an error; a stack trace would fill the panel. */
+const MAX_ERROR_CHARS = 500;
+
 /** Leave the graph above this much room however far the panel is dragged. */
 const MIN_GRAPH_PX = 160;
 
@@ -51,10 +56,26 @@ export function WaterfallPanel({ onClose, edges = [], routeTypes }: WaterfallPan
   const timelineIndex = useDebuggerStore((s) => s.timelineIndex);
 
   // honour the timeline scrubber, so the waterfall shows the same slice as the graph
-  const flows = useMemo(
-    () => buildFlows(filteredMessages.slice(0, timelineIndex)).slice(0, MAX_FLOWS),
-    [filteredMessages, timelineIndex],
+  const messages = useDebuggerStore((s) => s.messages);
+  const filterText = useDebuggerStore((s) => s.filterText);
+  const focusExchangeId = useDebuggerStore((s) => s.focusExchangeId);
+  const isFocused = useCallback(
+    (flow: Flow) =>
+      focusExchangeId !== null &&
+      (flow.rootExchangeId === focusExchangeId || flow.spans.some((s) => s.exchangeId === focusExchangeId)),
+    [focusExchangeId],
   );
+
+  const flows = useMemo(() => {
+    const next = filteredMessages[timelineIndex];
+    // with a filter, only the endings of what is left; without one, also of flows without a hop
+    const shownExchanges = new Set(filteredMessages.map((m) => m.exchangeId));
+    const failures = failedEndings(messages).filter(
+      (m) => (!next || m.id < next.id) && (!filterText || shownExchanges.has(m.exchangeId)),
+    );
+    const all = buildFlows(filteredMessages.slice(0, timelineIndex), failures);
+    return all.filter((flow, index) => index < MAX_FLOWS || isFocused(flow));
+  }, [messages, filterText, filteredMessages, timelineIndex, isFocused]);
 
   const selectedEdgeId = useDebuggerStore((s) => s.selectedEdgeId);
   const selectEdge = useDebuggerStore((s) => s.selectEdge);
@@ -84,6 +105,7 @@ export function WaterfallPanel({ onClose, edges = [], routeTypes }: WaterfallPan
     if (explicit !== undefined) {
       return explicit;
     }
+    if (isFocused(flow)) return false;
     // selecting an edge on the graph must reveal its bars, not leave them behind a collapsed header
     if (selectedEdgeId && flow.spans.some((s) => edgeIdOfSpan.get(s) === selectedEdgeId)) {
       return false;
@@ -100,6 +122,8 @@ export function WaterfallPanel({ onClose, edges = [], routeTypes }: WaterfallPan
     axis: 'vertical',
     minRemaining: MIN_GRAPH_PX,
   });
+
+  const { maximized, toggle: toggleMaximized } = useMaximize('waterfall');
 
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -125,6 +149,16 @@ export function WaterfallPanel({ onClose, edges = [], routeTypes }: WaterfallPan
     target?.scrollIntoView?.({ block: 'nearest' });
   }, [selectedEdgeId, flows]);
 
+  // the same for a flow that an AI agent opened
+  const scrolledToFlowRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusExchangeId === scrolledToFlowRef.current) return;
+    const target = scrollAreaRef.current?.querySelector('[data-focused="true"]');
+    if (focusExchangeId && !target) return; // its messages are still on their way
+    scrolledToFlowRef.current = focusExchangeId;
+    target?.scrollIntoView?.({ block: 'nearest' });
+  }, [focusExchangeId, flows]);
+
   const toggle = (flow: Flow, index: number) =>
     setOverrides((prev) => {
       const next = new Map(prev);
@@ -134,37 +168,44 @@ export function WaterfallPanel({ onClose, edges = [], routeTypes }: WaterfallPan
 
   return (
     <div
-      className="flex shrink-0 flex-col border-t border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900"
-      style={{ height: `${height}px` }}
+      className={`flex flex-col border-t border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-900 ${
+        maximized ? 'absolute inset-0 z-20' : 'shrink-0'
+      }`}
+      style={maximized ? undefined : { height: `${height}px` }}
       data-testid="waterfall-panel"
     >
       {/* Resize grip. A separator rather than a button: it adjusts a boundary, it does not act. */}
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label="Resize waterfall"
-        aria-valuenow={height}
-        tabIndex={0}
-        onMouseDown={onGripMouseDown}
-        onKeyDown={onGripKeyDown}
-        data-testid="waterfall-resize-handle"
-        className="group -mt-1 flex h-2 w-full cursor-row-resize items-center justify-center focus:outline-none"
-      >
-        <span className="h-0.5 w-10 rounded-full bg-gray-300 group-hover:bg-blue-500 group-focus:bg-blue-500 dark:bg-gray-600" />
-      </div>
+      {!maximized && (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize waterfall"
+          aria-valuenow={height}
+          tabIndex={0}
+          onMouseDown={onGripMouseDown}
+          onKeyDown={onGripKeyDown}
+          data-testid="waterfall-resize-handle"
+          className="group -mt-1 flex h-2 w-full cursor-row-resize items-center justify-center focus:outline-none"
+        >
+          <span className="h-0.5 w-10 rounded-full bg-gray-300 group-hover:bg-blue-500 group-focus:bg-blue-500 dark:bg-gray-600" />
+        </div>
+      )}
 
       <div className="flex items-center justify-between border-b border-gray-300 px-3 py-1.5 dark:border-gray-700">
         <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
           Waterfall ({flows.length}
-          {flows.length === MAX_FLOWS ? '+' : ''} flow{flows.length === 1 ? '' : 's'})
+          {flows.length >= MAX_FLOWS ? '+' : ''} flow{flows.length === 1 ? '' : 's'})
         </span>
-        <button
-          onClick={onClose}
-          aria-label="Close waterfall"
-          className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-        >
-          ✕
-        </button>
+        <div className="flex shrink-0 items-center gap-3">
+          <MaximizeButton name="waterfall" maximized={maximized} onToggle={toggleMaximized} />
+          <button
+            onClick={onClose}
+            aria-label="Close waterfall"
+            className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       <div ref={scrollAreaRef} className="flex-1 overflow-y-auto px-3 py-2">
@@ -180,6 +221,7 @@ export function WaterfallPanel({ onClose, edges = [], routeTypes }: WaterfallPan
                 routeType={flow.fromRouteId ? routeTypes?.get(flow.fromRouteId) : undefined}
                 flow={flow}
                 collapsed={isCollapsed(flow, index)}
+                focused={isFocused(flow)}
                 onToggle={() => toggle(flow, index)}
                 edgeIdOfSpan={edgeIdOfSpan}
                 selectedEdgeId={selectedEdgeId}
@@ -197,6 +239,7 @@ function FlowRow({
   flow,
   routeType,
   collapsed,
+  focused,
   onToggle,
   edgeIdOfSpan,
   selectedEdgeId,
@@ -206,6 +249,8 @@ function FlowRow({
   /** Component type of the route the flow entered through, e.g. `timer`. */
   routeType?: string;
   collapsed: boolean;
+  /** Whether an AI agent points at it. */
+  focused: boolean;
   onToggle: () => void;
   edgeIdOfSpan: Map<Span, string | null>;
   selectedEdgeId: string | null;
@@ -217,7 +262,10 @@ function FlowRow({
   return (
     <div
       data-testid="waterfall-flow"
-      className="rounded border border-gray-200 dark:border-gray-700"
+      data-focused={focused}
+      className={`rounded border ${
+        focused ? 'border-violet-500 ring-1 ring-violet-500' : 'border-gray-200 dark:border-gray-700'
+      }`}
     >
       <button
         onClick={onToggle}
@@ -263,6 +311,11 @@ function FlowRow({
 
       {!collapsed && (
         <div className="space-y-0.5 px-2 pb-1.5">
+          {flow.error && (
+            <p className="whitespace-pre-wrap break-words pb-1 text-[10px] text-red-600 dark:text-red-400">
+              {flow.error.length > MAX_ERROR_CHARS ? `${flow.error.slice(0, MAX_ERROR_CHARS)}…` : flow.error}
+            </p>
+          )}
           {shown.map((span, i) => {
             const edgeId = edgeIdOfSpan.get(span) ?? null;
             return (

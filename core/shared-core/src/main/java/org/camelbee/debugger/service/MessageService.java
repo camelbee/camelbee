@@ -24,33 +24,81 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
+import org.camelbee.config.DataSize;
 import org.camelbee.debugger.model.exchange.Message;
 import org.camelbee.debugger.model.exchange.MessageListInfo;
 import org.camelbee.debugger.model.exchange.MessageListWithInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * MessageService with dual version control for reset and addition operations.
  */
 public class MessageService {
 
+  private static final Logger LOGGER = LoggerFactory.getLogger(MessageService.class);
+
+  /** The most messages that can be kept. A higher setting only makes the UI slow. */
+  public static final long MAX_MESSAGE_COUNT = 10_000;
+
+  /** Memory for the traced messages unless the application configures its own limit. */
+  public static final String DEFAULT_MAX_TOTAL_SIZE = "50MB";
+
+  /** Name of the setting for {@link #maxTotalSize}. */
+  private static final String MAX_TOTAL_SIZE_KEY = "camelbee.tracer-max-total-size";
+
+  /** Estimate for what a message needs besides its body, headers and exception text. */
+  private static final int MESSAGE_OVERHEAD = 500;
+
   private final long maxTracedMessageCount;
+
+  /**
+   * Most memory for the traced messages together, in bytes; zero for no limit.
+   *
+   * <p>The count alone does not protect the application: 10,000 messages are 20 MB with small bodies
+   * and more than 1 GB with large ones.
+   */
+  private final long maxTotalSize;
+
+  /** Estimated memory of the recorded messages, guarded by {@link #lock}. */
+  private long totalSize = 0;
 
   private List<Message> messageList = new CopyOnWriteArrayList<>();
 
-  // Version that increments when the list is reset (cleared)
-  private final AtomicLong resetVersion = new AtomicLong(0);
+  /**
+   * Version that increments when the list is reset (cleared).
+   *
+   * <p>Starts at the time this instance started rather than at zero, so that a client which was
+   * polling before a restart sees another version and does not go on from its old position.
+   */
+  private final AtomicLong resetVersion = new AtomicLong(System.currentTimeMillis());
 
   // Version that increments when messages are added
   private final AtomicLong addVersion = new AtomicLong(0);
 
+  /**
+   * The id of the last recorded message. Not reset, and from the clock at the start, so that an id
+   * never means another message, not even in a browser tab from before a restart. In microseconds, or
+   * a busy application could be ahead of the clock; JavaScript can still count that far.
+   */
+  private long lastMessageId = System.currentTimeMillis() * 1000;
+
+  /**
+   * Guards the list together with its versions and ids: ids have to be in list order, and a client
+   * must not get the versions of one state with the messages of another.
+   */
+  private final Object lock = new Object();
+
   private volatile Instant lastModified = Instant.now();
   private volatile Instant lastResetTime = Instant.now();
 
-  // True once maxTracedMessageCount has been hit and further messages are being dropped
+  // True once one of the two limits has been hit; nothing more is recorded until the next reset
   private volatile boolean capReached = false;
 
   /** Sentinel: ConcurrentHashMap cannot hold a null value, and "no parent" must be remembered. */
@@ -103,13 +151,29 @@ public class MessageService {
   }
 
   /**
-   * Constructor.
+   * Constructor with the default limit for the total size.
    *
    * @param maxTracedMessageCount The maxTracedMessageCount.
    */
   public MessageService(
       long maxTracedMessageCount) {
-    this.maxTracedMessageCount = maxTracedMessageCount;
+    this(maxTracedMessageCount, DEFAULT_MAX_TOTAL_SIZE);
+  }
+
+  /**
+   * Constructor.
+   *
+   * @param maxTracedMessageCount most messages to keep; more than {@link #MAX_MESSAGE_COUNT} is
+   *                              lowered to that.
+   * @param maxTotalSize          most memory for all messages, such as {@code 50MB}; 0 for no limit.
+   */
+  public MessageService(long maxTracedMessageCount, String maxTotalSize) {
+    if (maxTracedMessageCount > MAX_MESSAGE_COUNT) {
+      LOGGER.warn("camelbee.tracer-max-messages-count is {}, but at most {} messages are kept.",
+          maxTracedMessageCount, MAX_MESSAGE_COUNT);
+    }
+    this.maxTracedMessageCount = Math.min(maxTracedMessageCount, MAX_MESSAGE_COUNT);
+    this.maxTotalSize = DataSize.parse(MAX_TOTAL_SIZE_KEY, maxTotalSize);
   }
 
   /**
@@ -119,7 +183,8 @@ public class MessageService {
    * @param message The message.
    */
   public void addMessage(Message message) {
-    if (message == null) {
+    // nothing is recorded any more until the next reset, so nothing has to be remembered either
+    if (message == null || capReached) {
       return;
     }
     /*
@@ -128,17 +193,49 @@ public class MessageService {
      */
     applyRememberedParent(message);
 
-    if (!shouldCapture(message)) {
-      return;
-    }
+    // searching a long text takes time, so outside the lock
+    final String filter = captureFilter;
+    final boolean isKnown = matchedExchanges.contains(message.getExchangeId());
+    final boolean matches = !isKnown && containsFilter(message, filter);
+    final long size = sizeOf(message);
 
-    if (maxTracedMessageCount > messageList.size()) {
-      messageList.add(message);
-      addVersion.incrementAndGet();
-      lastModified = Instant.now();
-    } else {
-      capReached = true;
+    synchronized (lock) {
+      // the filter can have changed in the meantime; then what was found above is about the old one
+      final boolean isSure = !isKnown && Objects.equals(filter, captureFilter);
+      if (!shouldCapture(message, () -> isSure ? matches : containsFilter(message, captureFilter))) {
+        return;
+      }
+      // once stopped it stays stopped: a smaller message that still fits would leave a hidden gap
+      if (!capReached && maxTracedMessageCount > messageList.size()
+          && (maxTotalSize == 0 || totalSize + size <= maxTotalSize)) {
+        totalSize += size;
+        lastMessageId += 1;
+        message.setId(lastMessageId);
+        messageList.add(message);
+        addVersion.incrementAndGet();
+        lastModified = Instant.now();
+      } else {
+        capReached = true;
+      }
     }
+  }
+
+  private static long sizeOf(Message message) {
+    return MESSAGE_OVERHEAD + sizeOf(message.getMessageBody()) + sizeOf(message.getHeaders())
+        + sizeOf(message.getException());
+  }
+
+  /** What the text needs in memory: Java stores it in one byte per character when all of them fit. */
+  private static long sizeOf(String text) {
+    if (text == null) {
+      return 0;
+    }
+    for (int i = 0; i < text.length(); i++) {
+      if (text.charAt(i) > 0xFF) {
+        return 2L * text.length();
+      }
+    }
+    return text.length();
   }
 
   /**
@@ -177,8 +274,10 @@ public class MessageService {
    * @param filter the substring, or null/blank to record everything.
    */
   public void setCaptureFilter(String filter) {
-    this.captureFilter = filter == null || filter.isBlank() ? null : filter.toLowerCase(Locale.ROOT);
-    matchedExchanges.clear();
+    synchronized (lock) {
+      this.captureFilter = filter == null || filter.isBlank() ? null : filter.toLowerCase(Locale.ROOT);
+      matchedExchanges.clear();
+    }
   }
 
   /** The active capture filter, or null when everything is recorded. */
@@ -197,11 +296,11 @@ public class MessageService {
    * practice the identifying value is in the body from the first message, so the match happens
    * there; buffering to cover the rest would mean holding unbounded unmatched traffic in memory,
    * which is the opposite of what this feature is for.
+   *
+   * @param matches whether the message itself contains the filter; only asked when that matters.
    */
-  private boolean shouldCapture(Message message) {
-    final String filter = captureFilter;
-
-    if (filter == null) {
+  private boolean shouldCapture(Message message, BooleanSupplier matches) {
+    if (captureFilter == null) {
       return true;
     }
 
@@ -218,13 +317,17 @@ public class MessageService {
       return true;
     }
 
-    if (containsIgnoreCase(message.getMessageBody(), filter)
-        || containsIgnoreCase(message.getHeaders(), filter)) {
+    if (matches.getAsBoolean()) {
       matchedExchanges.add(exchangeId);
       return true;
     }
 
     return false;
+  }
+
+  private static boolean containsFilter(Message message, String filter) {
+    return filter != null
+        && (containsIgnoreCase(message.getMessageBody(), filter) || containsIgnoreCase(message.getHeaders(), filter));
   }
 
   private static boolean containsIgnoreCase(String text, String lowerCaseNeedle) {
@@ -236,35 +339,62 @@ public class MessageService {
    * This also resets the addVersion to 0 as we're starting fresh.
    */
   public void reset() {
-    messageList.clear();
-    parentByExchange.clear();
-    matchedExchanges.clear();
-    resetVersion.incrementAndGet();
-    addVersion.set(0); // Reset add version when list is cleared
-    lastModified = Instant.now();
-    lastResetTime = Instant.now();
-    capReached = false;
+    resetAndCount();
+  }
+
+  /**
+   * As {@link #reset()}.
+   *
+   * @return how many messages were deleted.
+   */
+  public int resetAndCount() {
+    synchronized (lock) {
+      final int count = messageList.size();
+      messageList.clear();
+      totalSize = 0;
+      parentByExchange.clear();
+      matchedExchanges.clear();
+      resetVersion.incrementAndGet();
+      addVersion.set(0); // Reset add version when list is cleared
+      lastModified = Instant.now();
+      lastResetTime = Instant.now();
+      capReached = false;
+      return count;
+    }
   }
 
   /**
    * Returns messages starting from the specified index along with version info.
    *
-   * @param fromIndex The index to start retrieving messages from (0-based)
+   * <p>The index only means something in the list the client knows. When that list was cleared since,
+   * by another browser tab for example, the client gets the new list from its start.
+   *
+   * @param fromIndex    The index to start retrieving messages from (0-based)
+   * @param addVersion   The addVersion of the client's last answer, or -1.
+   * @param resetVersion The resetVersion of the client's last answer, or -1.
    * @return MessageListWithInfo containing messages and metadata
    */
   public MessageListWithInfo getMessagesFrom(int fromIndex, long addVersion, long resetVersion) {
-    MessageListInfo info = getMessageListInfo();
+    final MessageListInfo info;
+    final Message[] snapshot;
+
+    // messageList is a CopyOnWriteArrayList; subList() returns a live view that throws
+    // ConcurrentModificationException if addMessage() mutates the list while it's in use.
+    // toArray() is an atomic snapshot, so slice that instead.
+    synchronized (lock) {
+      info = getMessageListInfo();
+      snapshot = getMessageList().toArray(new Message[0]);
+    }
 
     List<Message> messages = new ArrayList<>();
 
-    if (this.addVersion.get() != addVersion || this.resetVersion.get() != resetVersion) {
-      // messageList is a CopyOnWriteArrayList; subList() returns a live view that throws
-      // ConcurrentModificationException if addMessage() mutates the list while it's in use.
-      // toArray() is an atomic snapshot, so slice that instead.
-      Message[] snapshot = getMessageList().toArray(new Message[0]);
+    final boolean cleared = info.getResetVersion() != resetVersion;
 
-      if (fromIndex >= 0 && fromIndex < snapshot.length) {
-        messages = new ArrayList<>(Arrays.asList(snapshot).subList(fromIndex, snapshot.length));
+    if (cleared || info.getAddVersion() != addVersion) {
+      final int start = cleared ? 0 : fromIndex;
+
+      if (start >= 0 && start < snapshot.length) {
+        messages = new ArrayList<>(Arrays.asList(snapshot).subList(start, snapshot.length));
       }
     }
 

@@ -31,6 +31,7 @@ class AuthPathsTest {
   @ParameterizedTest
   @ValueSource(strings = {
       "/camelbee/routes", "/camelbee/messages", "/camelbee/tracer/status", "/camelbee/tracer/filter",
+      "/camelbee/ui/link", "/camelbee/ui/code", "/camelbee/ui//link", "/camelbee/u%69/code",
       // matrix parameters, also with an encoded slash inside, or an encoded semicolon
       "/camelbee;x=1/routes", "/camelbee/routes;x=1", "/camelbee;a%2Fb/routes", "/camelbee%3Bx/routes",
       "/;x/camelbee/routes",

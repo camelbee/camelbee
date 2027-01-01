@@ -19,7 +19,9 @@ package org.camelbee.security;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Set;
 import org.camelbee.debugger.controller.AuthController;
+import org.camelbee.mcp.McpController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.method.HandlerMethod;
@@ -29,10 +31,13 @@ import org.springframework.web.servlet.handler.MappedInterceptor;
 /**
  * Asks for a token at the endpoint itself, as a second check after {@link CamelBeeAuthFilter}.
  *
- * <p>Every controller next to {@link AuthController} is guarded, so a new one is by default.
+ * <p>Every controller of CamelBee is guarded, so a new one is by default. Not {@link AuthController},
+ * where the token comes from, and {@link McpController}, where agents use a token of their own.
  */
 @Configuration
 public class CamelBeeEndpointGuard {
+
+  private static final Set<String> GUARDED_PACKAGES = Set.of(AuthController.class.getPackageName(), McpController.class.getPackageName());
 
   /** Spring MVC applies every {@link MappedInterceptor} bean to all its handler mappings. */
   @Bean
@@ -58,8 +63,9 @@ public class CamelBeeEndpointGuard {
     }
 
     private static boolean isGuarded(Class<?> controller) {
-      return controller.getPackageName().equals(AuthController.class.getPackageName())
-          && !AuthController.class.isAssignableFrom(controller);
+      return GUARDED_PACKAGES.contains(controller.getPackageName())
+          && !AuthController.class.isAssignableFrom(controller)
+          && !McpController.class.isAssignableFrom(controller);
     }
   }
 }

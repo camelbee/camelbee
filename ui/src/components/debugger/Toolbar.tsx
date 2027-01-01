@@ -29,6 +29,9 @@ export function Toolbar({ context, health, waterfallOpen, onToggleWaterfall }: T
     return () => clearTimeout(debounceRef.current);
   }, [localFilter, setFilterText]);
 
+  // the filter can also be cleared from outside, to show a message that it hides
+  useEffect(() => setLocalFilter(filterText), [filterText]);
+
   const queryClient = useQueryClient();
   const traceStatus = useTraceStatus();
   const deleteMessages = useDeleteMessages();
@@ -96,7 +99,7 @@ export function Toolbar({ context, health, waterfallOpen, onToggleWaterfall }: T
       {capReached && (
         <span
           role="status"
-          title="camelbee.tracer-max-messages-count has been reached — older messages may be missing, not the tracer being idle"
+          title="Recording has stopped: camelbee.tracer-max-messages-count or camelbee.tracer-max-total-size has been reached. Clear the messages to record again."
           className="rounded bg-amber-500/20 px-2 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-400"
         >
           ⚠ Message cap reached

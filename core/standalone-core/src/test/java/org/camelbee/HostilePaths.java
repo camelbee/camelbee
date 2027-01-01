@@ -43,7 +43,9 @@ final class HostilePaths {
       {"GET", "/camelbee/messages", "?index=0&addVersion=-1&resetVersion=-1"},
       {"DELETE", "/camelbee/messages", ""},
       {"POST", "/camelbee/tracer/status", ""},
-      {"POST", "/camelbee/tracer/filter", ""}};
+      {"POST", "/camelbee/tracer/filter", ""},
+      {"POST", "/camelbee/ui/link", ""},
+      {"POST", "/camelbee/ui/code", ""}};
 
   private static final String[] SEPARATORS = {"//", "/./", "/x/../", "/%2e/", "/x/%2e%2e/", "/;/", "/;a=b/",
       "/x;/../", "/x;a/..;b/", "%2F", "%5C", "/x%2F..%2F"};
@@ -52,7 +54,7 @@ final class HostilePaths {
 
   /** What the API answers with when a request gets through; none of it occurs in the UI shell. */
   private static final String[] DATA = {"\"routes\":[", "\"messages\":[", "deleted.", "tracing status updated",
-      "capture filter "};
+      "capture filter ", "codeEnabled"};
 
   private HostilePaths() {
   }

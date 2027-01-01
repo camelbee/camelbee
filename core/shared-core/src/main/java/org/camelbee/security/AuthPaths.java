@@ -49,7 +49,8 @@ public final class AuthPaths {
   private static final List<String> PROTECTED_PATHS = List.of(
       "/camelbee/routes",
       "/camelbee/messages",
-      "/camelbee/tracer");
+      "/camelbee/tracer",
+      "/camelbee/ui/");
 
   /** Servers decode once; the extra rounds only make the guard stricter, and bound the work. */
   private static final int MAX_DECODE_ROUNDS = 3;

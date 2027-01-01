@@ -112,6 +112,12 @@ class CamelBeeAuthIntegrationTest {
   }
 
   @Test
+  @DisplayName("the MCP server for AI agents is off unless it is switched on")
+  void mcpIsOffByDefault() throws Exception {
+    McpEndpointCheck.isNotThere("http://localhost:" + port);
+  }
+
+  @Test
   @DisplayName("the topology is not readable without a token")
   void topologyRequiresAToken() throws Exception {
     assertThat(get("/camelbee/routes", null).statusCode()).isEqualTo(401);
@@ -172,6 +178,8 @@ class CamelBeeAuthIntegrationTest {
         .collect(Collectors.toSet());
 
     assertThat(open).containsExactlyInAnyOrder("/camelbee/auth/login", "/camelbee/auth/status",
+        // checks a token of its own, see McpEndpointIntegrationTest
+        "/camelbee/mcp",
         // the UI shell
         "/camelbee", "/camelbee/", "/camelbee/{segment:[^.]*}");
   }

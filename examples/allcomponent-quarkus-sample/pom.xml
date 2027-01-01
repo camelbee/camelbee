@@ -22,12 +22,12 @@
   <parent>
     <groupId>io.camelbee</groupId>
     <artifactId>camelbee-quarkus-starter</artifactId>
-    <version>4.3.0</version>
+    <version>5.0.0</version>
     <relativePath>../../starters/camelbee-quarkus-starter/pom.xml</relativePath>
   </parent>
 
   <artifactId>allcomponent-quarkus-sample</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
   <packaging>jar</packaging>
 
   <name>allcomponent-quarkus-sample</name>
@@ -92,7 +92,7 @@
 
     <dependency>
       <groupId>org.apache.camel.quarkus</groupId>
-      <artifactId>camel-quarkus-rabbitmq</artifactId>
+      <artifactId>camel-quarkus-spring-rabbitmq</artifactId>
     </dependency>
 
     <dependency>

@@ -114,6 +114,8 @@ export interface Flow {
    */
   durationMs: number;
   hasError: boolean;
+  /** Why the flow as a whole ended with an error, when no hop has the text. */
+  error?: string | null;
   spans: Span[];
 }
 
@@ -319,7 +321,43 @@ function nestBars(spans: Span[]): void {
   }
 }
 
-export function buildFlows(messages: Message[]): Flow[] {
+/**
+ * Mark the flows that ended with an error although every hop was fine: a route that fails in a step
+ * of its own, such as a processor, sends nothing. A flow without any hop gets an empty row, because
+ * it would be missing otherwise.
+ */
+function addFailures(flows: Flow[], failures: Message[], rootOf: Map<string, string>): void {
+  const byRoot = new Map(flows.map((flow) => [flow.rootExchangeId, flow]));
+  for (const failure of failures) {
+    const stamp = toEpochMs(failure.timeStamp);
+    if (stamp === null) continue;
+    const parent = failure.parentExchangeId;
+    const root = rootOf.get(failure.exchangeId) ?? (parent ? (rootOf.get(parent) ?? parent) : failure.exchangeId);
+    let flow = byRoot.get(root);
+    if (!flow) {
+      flow = {
+        rootExchangeId: root,
+        fromRouteId: failure.routeId ?? failure.endpoint,
+        start: stamp,
+        end: stamp,
+        durationMs: 0,
+        hasError: true,
+        spans: [],
+      };
+      byRoot.set(root, flow);
+      flows.push(flow);
+    }
+    flow.hasError = true;
+    flow.error = failure.exception ?? flow.error;
+  }
+}
+
+/** The closing messages of failed exchanges, which {@link buildFlows} takes separately. */
+export function failedEndings(messages: Message[]): Message[] {
+  return messages.filter((m) => m.exchangeEventType === 'COMPLETED' && m.messageType === 'ERROR_RESPONSE');
+}
+
+export function buildFlows(messages: Message[], failures: Message[] = []): Flow[] {
   const byExchange = new Map<string, Message[]>();
   const parentOf = new Map<string, string | null>();
   // true arrival order, used to break start-time ties deterministically - see Span.seq
@@ -403,6 +441,8 @@ export function buildFlows(messages: Message[]): Flow[] {
       spans,
     });
   }
+
+  addFailures(flows, failures, rootOf);
 
   // newest first
   flows.sort((a, b) => b.start - a.start);

@@ -175,10 +175,21 @@ public final class Masker {
   private static final Pattern LINE_FIELD = Pattern.compile(
       "(?m)^([ \\t]*(" + KEY + ")[ \\t]*:[ \\t]*+)([^\\r\\n]*[^\\s])");
 
+  /**
+   * A token after the word {@code Bearer}, without a key in front of it: a WebSocket client that logs
+   * in with its first message sends just that. Group 1 is kept.
+   *
+   * <p>Only something of the length of a token counts, so that a sentence with the word bearer in it
+   * stays readable.
+   */
+  private static final Pattern BEARER_TOKEN = Pattern.compile(
+      "\\b(Bearer\\s++)[\\w.~+/\\-]{20,}+=*+", Pattern.CASE_INSENSITIVE);
+
   private final boolean enabled;
   private final Set<String> normalisedKeys;
   private final int longestKey;
   private final boolean customKeys;
+  private final boolean masksTokens;
 
   /**
    * Constructor.
@@ -194,6 +205,7 @@ public final class Masker {
         .collect(Collectors.toCollection(LinkedHashSet::new));
     this.longestKey = this.normalisedKeys.stream().mapToInt(String::length).max().orElse(0);
     this.customKeys = !this.normalisedKeys.equals(NORMALISED_DEFAULT_KEYS);
+    this.masksTokens = matchesConfiguredKey("authorization") || matchesConfiguredKey("token");
   }
 
   /** A masker that redacts {@link #DEFAULT_KEYS}. Used until configuration is applied. */
@@ -511,6 +523,9 @@ public final class Masker {
     masked = EscapedLineRedactor.redact(masked, this::matchesConfiguredKey);
     masked = maskKeyValues(masked);
     masked = replaceValue(LINE_FIELD, masked, match -> match.group(1) + maskValue(match.group(3)));
+    if (masksTokens) {
+      masked = BEARER_TOKEN.matcher(masked).replaceAll("$1" + Matcher.quoteReplacement(MASK));
+    }
 
     return masked;
   }

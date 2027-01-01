@@ -64,6 +64,8 @@ class UiPathsTest {
         "/camelbee/tracer/filter",
         "/camelbee/auth/login",
         "/camelbee/auth/status",
+        "/camelbee/mcp",
+        "/camelbee/ui/link",
     })
     void apiPathsAreNotRewritten(String path) {
       assertThat(UiPaths.isClientRoute(path)).isFalse();

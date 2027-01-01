@@ -276,3 +276,35 @@ describe('MessagePanel resizing', () => {
     expect(useSettingsStore.getState().messagePanelWidth).toBe(400);
   });
 });
+
+describe('MessagePanel and an AI agent', () => {
+  const at = (id: number, exchangeId: string, answer: boolean) =>
+    makeMessage({
+      id, exchangeId, exchangeEventType: answer ? 'SENT' : 'SENDING', messageType: answer ? 'RESPONSE' : 'REQUEST',
+      timeTaken: answer ? id * 10 : 0, messageBody: `body-${id}`,
+    });
+
+  beforeEach(() => {
+    useDebuggerStore.getState().clearMessages();
+    useDebuggerStore.getState().appendMessages([at(1, 'A', false), at(2, 'A', true), at(3, 'B', false), at(4, 'B', true)], 1, 0);
+  });
+
+  it('opens the message the agent points at instead of the last one', () => {
+    useDebuggerStore.getState().selectEdge('edge-1', 1);
+    render(<MessagePanel edges={edges} />);
+    expect(screen.getByText('body-1')).toBeInTheDocument();
+    expect(screen.queryByText('body-4')).toBeNull();
+  });
+
+  it('tells what it shows, with the numbers but without the texts', () => {
+    useDebuggerStore.getState().selectEdge('edge-1');
+    const { unmount } = render(<MessagePanel edges={edges} />);
+    const { selection } = useDebuggerStore.getState();
+    expect(selection).toMatchObject({
+      type: 'connection', routeId: 'route1', exchangeId: 'B', messageId: 4, exchanges: 2, errors: 0, averageMs: 30, longestMs: 40,
+    });
+    expect(JSON.stringify(selection)).not.toContain('body-');
+    unmount();
+    expect(useDebuggerStore.getState().selection).toBeNull();
+  });
+});

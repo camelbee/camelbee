@@ -16,11 +16,18 @@
 
 package org.camelbee.config;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import org.apache.camel.CamelContext;
 import org.camelbee.debugger.service.MessageService;
 import org.camelbee.debugger.service.RouteContextService;
 import org.camelbee.logging.LoggingService;
+import org.camelbee.mcp.DebuggerAccess;
+import org.camelbee.mcp.McpServer;
+import org.camelbee.mcp.RouteCode;
+import org.camelbee.mcp.UiLink;
 import org.camelbee.security.AuthService;
 import org.camelbee.tracers.ExchangeCompletedEventTracer;
 import org.camelbee.tracers.ExchangeCreatedEventTracer;
@@ -30,7 +37,10 @@ import org.camelbee.tracers.TracerService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.PropertySource;
 
 /**
  * Makes the framework-neutral engine in {@code camelbee-core} available as Spring beans.
@@ -64,8 +74,9 @@ public class CamelBeeCoreBeans {
 
   @Bean
   MessageService messageService(
-      @Value("${camelbee.tracer-max-messages-count:1000}") long maxTracedMessageCount) {
-    return new MessageService(maxTracedMessageCount);
+      @Value("${camelbee.tracer-max-messages-count:1000}") long maxTracedMessageCount,
+      @Value("${camelbee.tracer-max-total-size:" + MessageService.DEFAULT_MAX_TOTAL_SIZE + "}") String maxTotalSize) {
+    return new MessageService(maxTracedMessageCount, maxTotalSize);
   }
 
   /**
@@ -156,5 +167,67 @@ public class CamelBeeCoreBeans {
       @Value("${camelbee.password:}") String password,
       @Value("${camelbee.session-timeout:120000}") long timeout) {
     return enabled ? new AuthService(true, username, password, timeout) : AuthService.disabled();
+  }
+
+  /**
+   * Builds the connection between the UI and AI agents, which also shows the code of routes. Both
+   * parts are off by default, and stay off without a login.
+   *
+   * @param mcpEnabled    whether agents may connect.
+   * @param codeEnabled   whether the code and settings of routes may be shown.
+   * @param voiceEnabled  whether the chat offers the microphone and reading aloud.
+   * @param authEnabled   whether the UI has a login.
+   * @param camelContext  the application.
+   * @param routes        its routes.
+   * @param tracerService the tracer.
+   * @param environment   the settings of the application.
+   * @return the link.
+   */
+  @Bean
+  @SuppressWarnings("java:S107")
+  UiLink uiLink(
+      @Value("${camelbee.mcp.enabled:false}") boolean mcpEnabled,
+      @Value("${camelbee.code-enabled:false}") boolean codeEnabled,
+      @Value("${camelbee.voice-enabled:true}") boolean voiceEnabled,
+      @Value("${camelbee.auth-enabled:true}") boolean authEnabled,
+      CamelContext camelContext, RouteContextService routes, TracerService tracerService,
+      ConfigurableEnvironment environment) {
+    return UiLink.create(mcpEnabled, codeEnabled, voiceEnabled, authEnabled, new RouteCode(camelContext, routes,
+        key -> Optional.ofNullable(environment.getProperty(key)), () -> propertyNames(environment)), tracerService);
+  }
+
+  private static Set<String> propertyNames(ConfigurableEnvironment environment) {
+    final Set<String> names = new TreeSet<>();
+    for (PropertySource<?> source : environment.getPropertySources()) {
+      if (source instanceof EnumerablePropertySource<?> enumerable) {
+        names.addAll(List.of(enumerable.getPropertyNames()));
+      }
+    }
+    return names;
+  }
+
+  /**
+   * Builds the MCP server that AI agents connect to. Off by default.
+   *
+   * @param enabled        whether agents may connect.
+   * @param token          the token they have to send; empty means "generate one and log it".
+   * @param canSend        whether they may send messages to routes.
+   * @param camelContext   the application.
+   * @param tracerService  the tracer.
+   * @param messageService the recorded messages.
+   * @param routes         the routes.
+   * @param uiLink         the connection to the UI.
+   * @return the MCP server.
+   */
+  @Bean
+  McpServer mcpServer(
+      @Value("${camelbee.mcp.enabled:false}") boolean enabled,
+      @Value("${camelbee.mcp.token:}") String token,
+      @Value("${camelbee.mcp.trigger-enabled:false}") boolean canSend,
+      CamelContext camelContext, TracerService tracerService, MessageService messageService,
+      RouteContextService routes, UiLink uiLink) {
+    final String framework = "SpringBoot - " + org.springframework.boot.SpringBootVersion.getVersion();
+    return McpServer.create(enabled, token, canSend,
+        new DebuggerAccess(camelContext, framework, tracerService, messageService, routes, uiLink));
   }
 }

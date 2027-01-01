@@ -17,6 +17,13 @@ package org.camelbee.debugger.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
 import org.camelbee.debugger.model.exchange.Message;
 import org.camelbee.debugger.model.exchange.MessageEventType;
 import org.camelbee.debugger.model.exchange.MessageListWithInfo;
@@ -158,5 +165,204 @@ class MessageServiceTest {
     capped.reset();
 
     assertFalse(capped.getMessageListInfo().isCapReached());
+  }
+
+  /** Polls like a browser tab: keeps its messages, and sends its position and last versions. */
+  private static final class Tab {
+
+    private final List<Message> messages = new ArrayList<>();
+    private long addVersion = -1;
+    private long resetVersion = -1;
+
+    void poll(MessageService service) {
+      MessageListWithInfo answer = service.getMessagesFrom(messages.size(), addVersion, resetVersion);
+      if (resetVersion != -1 && resetVersion != answer.getInfo().getResetVersion()) {
+        messages.clear();
+      }
+      messages.addAll(answer.getMessages());
+      addVersion = answer.getInfo().getAddVersion();
+      resetVersion = answer.getInfo().getResetVersion();
+    }
+
+    List<String> exchangeIds() {
+      return messages.stream().map(Message::getExchangeId).toList();
+    }
+  }
+
+  private void addExchanges(MessageService service, String prefix, int count) {
+    for (int i = 1; i <= count; i++) {
+      service.addMessage(createTestMessage(prefix + i));
+    }
+  }
+
+  @Test
+  void clientGetsWholeNewListWhenAnotherOneCleared() {
+    Tab tab = new Tab();
+    addExchanges(messageService, "old-", 2);
+    tab.poll(messageService);
+
+    messageService.reset();
+    addExchanges(messageService, "new-", 4);
+    tab.poll(messageService);
+    assertEquals(List.of("new-1", "new-2", "new-3", "new-4"), tab.exchangeIds());
+
+    addExchanges(messageService, "later-", 1);
+    tab.poll(messageService);
+    assertEquals(List.of("new-1", "new-2", "new-3", "new-4", "later-1"), tab.exchangeIds());
+  }
+
+  @Test
+  void clientNoticesClearWhenNewListIsShorterThanItsPosition() {
+    Tab tab = new Tab();
+    addExchanges(messageService, "old-", 5);
+    tab.poll(messageService);
+
+    messageService.reset();
+    addExchanges(messageService, "new-", 2);
+    tab.poll(messageService);
+
+    assertEquals(List.of("new-1", "new-2"), tab.exchangeIds());
+  }
+
+  @Test
+  void clientNoticesRestartOfTheApplication() throws InterruptedException {
+    Tab tab = new Tab();
+    addExchanges(messageService, "old-", 2);
+    tab.poll(messageService);
+
+    Thread.sleep(5);
+    MessageService restarted = new MessageService(1000);
+    addExchanges(restarted, "new-", 4);
+    tab.poll(restarted);
+
+    assertEquals(List.of("new-1", "new-2", "new-3", "new-4"), tab.exchangeIds());
+  }
+
+  @Test
+  void messagesAreNumberedAndNumbersAreNotReusedAfterReset() {
+    addExchanges(messageService, "a-", 2);
+    final long first = messageService.getMessageList().get(0).getId();
+    assertEquals(List.of(first, first + 1), messageService.getMessageList().stream().map(Message::getId).toList());
+
+    messageService.reset();
+    addExchanges(messageService, "b-", 2);
+    assertEquals(List.of(first + 2, first + 3), messageService.getMessageList().stream().map(Message::getId).toList());
+  }
+
+  @Test
+  void parallelMessagesKeepIdsInListOrderAndStayWithinTheCap() {
+    MessageService capped = new MessageService(500);
+
+    IntStream.range(0, 2000).parallel()
+        .forEach(i -> capped.addMessage(createTestMessage("exchange-" + i)));
+
+    final long first = capped.getMessageList().get(0).getId();
+    assertEquals(LongStream.range(first, first + 500).boxed().toList(),
+        capped.getMessageList().stream().map(Message::getId).toList());
+    assertTrue(capped.getMessageListInfo().isCapReached());
+  }
+
+  @Test
+  void remembersNothingMoreOnceTheCapIsReached() throws ReflectiveOperationException {
+    MessageService capped = new MessageService(2);
+    capped.setCaptureFilter("body");
+    addExchanges(capped, "a-", 50);
+
+    for (String name : List.of("matchedExchanges", "parentByExchange")) {
+      final Field field = MessageService.class.getDeclaredField(name);
+      field.setAccessible(true);
+      final Object remembered = field.get(capped);
+      assertTrue((remembered instanceof Map<?, ?> map ? map.size() : ((Collection<?>) remembered).size()) <= 3, name);
+    }
+    capped.reset();
+    addExchanges(capped, "b-", 1);
+    assertEquals(1, capped.getMessageList().size());
+  }
+
+  private Message messageWithBody(String body) {
+    return new Message("exchange-1", MessageEventType.SENT, body, null,
+        "routeId", "endpoint", "endpointId", MessageType.REQUEST, null);
+  }
+
+  @Test
+  void recordingStopsAtTotalSizeUntilReset() {
+    MessageService limited = new MessageService(1000, "10KB");
+
+    limited.addMessage(messageWithBody("x".repeat(4000)));
+    limited.addMessage(messageWithBody("x".repeat(4000)));
+    assertFalse(limited.getMessageListInfo().isCapReached());
+
+    limited.addMessage(messageWithBody("x".repeat(4000)));
+    // fits in what is left, but would hide that the one before it is missing
+    limited.addMessage(messageWithBody("x"));
+    assertEquals(2, limited.getMessageList().size());
+    assertTrue(limited.getMessageListInfo().isCapReached());
+
+    limited.reset();
+    limited.addMessage(messageWithBody("x".repeat(4000)));
+    limited.addMessage(messageWithBody("x".repeat(4000)));
+    assertEquals(2, limited.getMessageList().size());
+    assertFalse(limited.getMessageListInfo().isCapReached());
+  }
+
+  @Test
+  void textThatNeedsTwoBytesPerCharacterCountsDouble() {
+    MessageService limited = new MessageService(1000, "10KB");
+
+    limited.addMessage(messageWithBody("\u4e2d".repeat(4000)));
+    limited.addMessage(messageWithBody("\u4e2d".repeat(4000)));
+
+    assertEquals(1, limited.getMessageList().size());
+  }
+
+  @Test
+  void headersAndExceptionCountToo() {
+    MessageService limited = new MessageService(1000, "10KB");
+
+    limited.addMessage(new Message("exchange-1", MessageEventType.SENT, null, "h".repeat(6000),
+        "routeId", "endpoint", "endpointId", MessageType.ERROR_RESPONSE, "e".repeat(6000)));
+
+    assertTrue(limited.getMessageList().isEmpty());
+  }
+
+  @Test
+  void zeroMeansNoTotalSizeLimit() {
+    MessageService unlimited = new MessageService(1000, "0");
+
+    for (int i = 0; i < 600; i++) {
+      unlimited.addMessage(messageWithBody("x".repeat(100_000)));
+    }
+
+    assertEquals(600, unlimited.getMessageList().size());
+  }
+
+  @Test
+  void defaultTotalSizeIsFiftyMegabytes() {
+    for (int i = 0; i < 600; i++) {
+      messageService.addMessage(messageWithBody("x".repeat(100_000)));
+    }
+
+    assertEquals(50 * 1024 * 1024 / 100_500, messageService.getMessageList().size());
+  }
+
+  @Test
+  void neverKeepsMoreThanTenThousandMessages() {
+    MessageService service = new MessageService(30_000);
+
+    addExchanges(service, "exchange-", 10_001);
+
+    assertEquals(10_000, service.getMessageList().size());
+    assertTrue(service.getMessageListInfo().isCapReached());
+  }
+
+  @Test
+  void idsGoOnAfterARestart() throws InterruptedException {
+    final Message before = createTestMessage("a");
+    new MessageService(10).addMessage(before);
+    Thread.sleep(5);
+    final Message after = createTestMessage("b");
+    new MessageService(10).addMessage(after);
+
+    assertTrue(after.getId() > before.getId());
   }
 }

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Message } from '@/types';
+import type { Screen } from '@/api/agent';
 
 interface DebuggerState {
   /* Message accumulation */
@@ -18,7 +19,21 @@ interface DebuggerState {
 
   /* Controls */
   isTracing: boolean;
+  /** Counts the changes of `isTracing`, to notice that an answer of the server is outdated. */
+  tracingChanges: number;
+  /** The user switched tracing on in this tab, rather than an agent or another tab. */
+  tracingByUser: boolean;
   selectedEdgeId: string | null;
+  /** The message to open within the selected edge; the last one when null. */
+  focusMessageId: number | null;
+  /** The flow to open in the waterfall. */
+  focusExchangeId: string | null;
+  /** The route that an AI agent points at. */
+  highlightedRouteId: string | null;
+  waterfallOpen: boolean;
+  metricsView: 'topology' | 'charts';
+  /** What the message panel shows, with the numbers as the user sees them. */
+  selection: Screen['selected'] | null;
 
   /** True once the server-side tracer-max-messages-count cap has been hit (roadmap #12). */
   capReached: boolean;
@@ -42,8 +57,16 @@ interface DebuggerState {
   stepForward: () => void;
   stepBack: () => void;
   setFilterText: (text: string) => void;
-  setTracing: (active: boolean) => void;
-  selectEdge: (edgeId: string | null) => void;
+  setTracing: (active: boolean, byUser?: boolean) => void;
+  setCapReached: (capReached: boolean) => void;
+  selectEdge: (edgeId: string | null, messageId?: number) => void;
+  focusFlow: (exchangeId: string) => void;
+  highlightRoute: (routeId: string | null) => void;
+  setWaterfallOpen: (open: boolean) => void;
+  setMetricsView: (view: 'topology' | 'charts') => void;
+  setSelection: (selection: Screen['selected'] | null) => void;
+  /** Drops the filter and goes to the end of the timeline, so that every message can be shown. */
+  showAll: () => void;
   clearMessages: () => void;
 }
 
@@ -75,7 +98,15 @@ export const useDebuggerStore = create<DebuggerState>((set, get) => ({
   filterText: '',
   filteredMessages: [],
   isTracing: false,
+  tracingChanges: 0,
+  tracingByUser: false,
   selectedEdgeId: null,
+  focusMessageId: null,
+  focusExchangeId: null,
+  highlightedRouteId: null,
+  waterfallOpen: false,
+  metricsView: 'topology',
+  selection: null,
   capReached: false,
   clearGeneration: 0,
 
@@ -94,6 +125,8 @@ export const useDebuggerStore = create<DebuggerState>((set, get) => ({
         timelineIndex: filtered.length,
         prevTimelineIndex: 0,
         capReached: newCapReached,
+        // what the diagram learned from the old messages goes too
+        clearGeneration: state.clearGeneration + 1,
       });
       return;
     }
@@ -144,9 +177,22 @@ export const useDebuggerStore = create<DebuggerState>((set, get) => ({
     });
   },
 
-  setTracing: (active) => set({ isTracing: active }),
+  setCapReached: (capReached) => set({ capReached }),
+  setTracing: (active, byUser = true) =>
+    set((s) => ({ isTracing: active, tracingByUser: active && byUser, tracingChanges: s.tracingChanges + 1 })),
 
-  selectEdge: (edgeId) => set({ selectedEdgeId: edgeId }),
+  selectEdge: (edgeId, messageId) =>
+    set({ selectedEdgeId: edgeId, focusMessageId: messageId ?? null, highlightedRouteId: null }),
+  focusFlow: (exchangeId) => set({ focusExchangeId: exchangeId, waterfallOpen: true }),
+  highlightRoute: (highlightedRouteId) => set({ highlightedRouteId }),
+  setWaterfallOpen: (open) => set((s) => ({ waterfallOpen: open, focusExchangeId: open ? s.focusExchangeId : null })),
+  setMetricsView: (metricsView) => set({ metricsView }),
+  setSelection: (selection) => set({ selection }),
+  showAll: () => {
+    const state = get();
+    if (state.filterText) state.setFilterText('');
+    state.setTimelineIndex(get().filteredMessages.length);
+  },
 
   clearMessages: () =>
     set((state) => ({
@@ -159,6 +205,8 @@ export const useDebuggerStore = create<DebuggerState>((set, get) => ({
       addVersion: -1,
       resetVersion: -1,
       selectedEdgeId: null,
+      focusMessageId: null,
+      focusExchangeId: null,
       capReached: false,
     })),
 }));

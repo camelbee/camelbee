@@ -22,4 +22,15 @@ describe('DebuggerPage', () => {
     expect(screen.getByText('Clear')).toBeInTheDocument();
     expect(screen.getByLabelText('Timeline position')).toBeInTheDocument();
   });
+
+  it('hears that recording stopped, also when nothing else changed', async () => {
+    const answer = { messages: [], info: { size: 0, addVersion: 3, resetVersion: 4, capReached: true } };
+    const other = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => (url.startsWith('/camelbee/messages')
+      ? Promise.resolve({ ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify(answer) })
+      : other(url, init))));
+    useDebuggerStore.setState({ addVersion: 3, resetVersion: 4, isTracing: true });
+    renderWithProviders(<DebuggerPage />);
+    await waitFor(() => expect(useDebuggerStore.getState().capReached).toBe(true));
+  });
 });

@@ -21,7 +21,7 @@
     <parent>
         <groupId>io.camelbee</groupId>
         <artifactId>camelbee</artifactId>
-        <version>4.3.0</version>
+        <version>5.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -47,7 +47,7 @@
              configs. MUST stay a literal, not ${project.version}: this pom is also the inherited
              grandparent of every generated microservice, where ${project.version} is the user's
              own version (e.g. 1.0-SNAPSHOT) and the unpack fails. Bump with each release. -->
-        <camelbee.version>4.3.0</camelbee.version>
+        <camelbee.version>5.0.0</camelbee.version>
         <checkstyle.version>14.6.0</checkstyle.version>
         <commons-io.version>2.22.0</commons-io.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
@@ -120,7 +120,7 @@
         <cxf-xjc-runtime.version>4.2.1</cxf-xjc-runtime.version>
         <cxf-xjc-ts.version>4.2.1</cxf-xjc-ts.version>
         <saaj-impl.version>3.0.6</saaj-impl.version>
-        <avro-maven-plugin.version>1.12.1</avro-maven-plugin.version>
+        <avro-maven-plugin.version>1.12.2</avro-maven-plugin.version>
         <maven-replacer-plugin.version>1.5.3</maven-replacer-plugin.version>
         <jakarta.xml.ws-api.version>4.0.3</jakarta.xml.ws-api.version>
         <swagger-annotations-jakarta.version>2.2.56</swagger-annotations-jakarta.version>

@@ -23,6 +23,10 @@ import org.apache.camel.CamelContext;
 import org.camelbee.debugger.service.MessageService;
 import org.camelbee.debugger.service.RouteContextService;
 import org.camelbee.logging.LoggingService;
+import org.camelbee.mcp.DebuggerAccess;
+import org.camelbee.mcp.McpServer;
+import org.camelbee.mcp.RouteCode;
+import org.camelbee.mcp.UiLink;
 import org.camelbee.security.AuthService;
 import org.camelbee.tracers.ExchangeCompletedEventTracer;
 import org.camelbee.tracers.ExchangeCreatedEventTracer;
@@ -56,8 +60,10 @@ public class CamelBeeCoreProducers {
   @Produces
   @ApplicationScoped
   MessageService messageService(
-      @ConfigProperty(name = "camelbee.tracer-max-messages-count", defaultValue = "1000") long maxTracedMessageCount) {
-    return new MessageService(maxTracedMessageCount);
+      @ConfigProperty(name = "camelbee.tracer-max-messages-count", defaultValue = "1000") long maxTracedMessageCount,
+      @ConfigProperty(name = "camelbee.tracer-max-total-size",
+          defaultValue = MessageService.DEFAULT_MAX_TOTAL_SIZE) String maxTotalSize) {
+    return new MessageService(maxTracedMessageCount, maxTotalSize);
   }
 
   /**
@@ -158,5 +164,58 @@ public class CamelBeeCoreProducers {
     return enabled
         ? new AuthService(true, username, password.orElse(null), timeout)
         : AuthService.disabled();
+  }
+
+  /**
+   * Builds the connection between the UI and AI agents, which also shows the code of routes. Both
+   * parts are off by default, and stay off without a login.
+   *
+   * @param mcpEnabled    whether agents may connect.
+   * @param codeEnabled   whether the code and settings of routes may be shown.
+   * @param voiceEnabled  whether the chat offers the microphone and reading aloud.
+   * @param authEnabled   whether the UI has a login.
+   * @param camelContext  the application.
+   * @param routes        its routes.
+   * @param tracerService the tracer.
+   * @param config        the settings of the application.
+   * @return the link.
+   */
+  @Produces
+  @ApplicationScoped
+  @SuppressWarnings("java:S107")
+  UiLink uiLink(
+      @ConfigProperty(name = "camelbee.mcp.enabled", defaultValue = "false") boolean mcpEnabled,
+      @ConfigProperty(name = "camelbee.code-enabled", defaultValue = "false") boolean codeEnabled,
+      @ConfigProperty(name = "camelbee.voice-enabled", defaultValue = "true") boolean voiceEnabled,
+      @ConfigProperty(name = "camelbee.auth-enabled", defaultValue = "true") boolean authEnabled,
+      CamelContext camelContext, RouteContextService routes, TracerService tracerService, Config config) {
+    return UiLink.create(mcpEnabled, codeEnabled, voiceEnabled, authEnabled, new RouteCode(camelContext, routes,
+        key -> config.getOptionalValue(key, String.class), config::getPropertyNames), tracerService);
+  }
+
+  /**
+   * Builds the MCP server that AI agents connect to. Off by default.
+   *
+   * @param enabled        whether agents may connect.
+   * @param token          the token they have to send; empty means "generate one and log it".
+   * @param canSend        whether they may send messages to routes.
+   * @param camelContext   the application.
+   * @param tracerService  the tracer.
+   * @param messageService the recorded messages.
+   * @param routes         the routes.
+   * @param uiLink         the connection to the UI.
+   * @return the MCP server.
+   */
+  @Produces
+  @ApplicationScoped
+  McpServer mcpServer(
+      @ConfigProperty(name = "camelbee.mcp.enabled", defaultValue = "false") boolean enabled,
+      @ConfigProperty(name = "camelbee.mcp.token") Optional<String> token,
+      @ConfigProperty(name = "camelbee.mcp.trigger-enabled", defaultValue = "false") boolean canSend,
+      CamelContext camelContext, TracerService tracerService, MessageService messageService,
+      RouteContextService routes, UiLink uiLink) {
+    final String framework = "Quarkus - " + io.quarkus.runtime.Quarkus.class.getPackage().getImplementationVersion();
+    return McpServer.create(enabled, token.orElse(null), canSend,
+        new DebuggerAccess(camelContext, framework, tracerService, messageService, routes, uiLink));
   }
 }

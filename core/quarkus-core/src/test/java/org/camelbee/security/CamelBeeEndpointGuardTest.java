@@ -33,6 +33,8 @@ import java.net.URI;
 import org.camelbee.debugger.controller.AuthController;
 import org.camelbee.debugger.controller.ContextController;
 import org.camelbee.debugger.controller.TracerController;
+import org.camelbee.mcp.McpController;
+import org.camelbee.mcp.UiLinkController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,7 +65,7 @@ class CamelBeeEndpointGuardTest {
   }
 
   @ParameterizedTest
-  @ValueSource(classes = {ContextController.class, TracerController.class})
+  @ValueSource(classes = {ContextController.class, TracerController.class, UiLinkController.class})
   @DisplayName("a data endpoint without a token is refused")
   void refusesWithoutToken(Class<?> resource) {
     call(authService, resource, null);
@@ -100,7 +102,7 @@ class CamelBeeEndpointGuardTest {
   }
 
   @ParameterizedTest
-  @ValueSource(classes = {AuthController.class, String.class})
+  @ValueSource(classes = {AuthController.class, McpController.class, String.class})
   @DisplayName("the login endpoint and the application's own endpoints need no token")
   void leavesOthersOpen(Class<?> resource) {
     call(authService, resource, null);

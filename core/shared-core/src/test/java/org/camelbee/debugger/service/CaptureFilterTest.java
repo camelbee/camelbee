@@ -17,7 +17,10 @@
 package org.camelbee.debugger.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.camelbee.debugger.model.exchange.Message;
 import org.camelbee.debugger.model.exchange.MessageEventType;
 import org.camelbee.debugger.model.exchange.MessageType;
@@ -100,6 +103,28 @@ class CaptureFilterTest {
     service.addMessage(message("ex-1", "done", "", null));
 
     assertThat(service.getMessageList()).hasSize(3);
+  }
+
+  @Test
+  @DisplayName("a match with the old filter does not count when the filter changes in the meantime")
+  void aChangedFilterDecides() {
+    MessageService service = serviceWithFilter("old");
+    // the filter is changed while the message is being searched
+    Message slow = spy(message("ex-1", "old text", "", null));
+    AtomicBoolean changed = new AtomicBoolean();
+    when(slow.getMessageBody()).thenAnswer(call -> {
+      if (changed.compareAndSet(false, true)) {
+        service.setCaptureFilter("new");
+      }
+      return "old text";
+    });
+
+    service.addMessage(slow);
+    service.addMessage(message("ex-1", "more", "", null));
+    assertThat(service.getMessageList()).isEmpty();
+
+    service.addMessage(message("ex-2", "new text", "", null));
+    assertThat(service.resetAndCount()).isEqualTo(1);
   }
 
   @Test

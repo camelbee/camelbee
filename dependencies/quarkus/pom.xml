@@ -21,7 +21,7 @@
     <parent>
         <groupId>io.camelbee</groupId>
         <artifactId>dependencies</artifactId>
-        <version>4.3.0</version>
+        <version>5.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -38,7 +38,6 @@
         <assertj-core.version>3.27.7</assertj-core.version>
         <mockito-junit-jupiter.version>5.25.0</mockito-junit-jupiter.version>
         <quarkiverse-artemis-jms.version>4.0.0.CR1</quarkiverse-artemis-jms.version>
-        <camel-quarkus-rabbitmq.version>2.16.0</camel-quarkus-rabbitmq.version>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <camel-quarkus.platform.group-id>${quarkus.platform.group-id}</camel-quarkus.platform.group-id>
@@ -91,12 +90,6 @@
                 <groupId>io.quarkiverse.artemis</groupId>
                 <artifactId>quarkus-artemis-jms</artifactId>
                 <version>${quarkiverse-artemis-jms.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>org.apache.camel.quarkus</groupId>
-                <artifactId>camel-quarkus-rabbitmq</artifactId>
-                <version>${camel-quarkus-rabbitmq.version}</version>
             </dependency>
 
             <dependency>

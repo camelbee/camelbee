@@ -18,7 +18,7 @@ The following files have been resolved:
    commons-codec:commons-codec:jar:1.23.0:test -- module org.apache.commons.codec
    commons-io:commons-io:jar:2.22.0:compile -- module org.apache.commons.io
    dev.resteasy.providers:resteasy-jackson-provider:jar:1.0.1.Final:provided -- module dev.resteasy.providers.jackson
-   io.camelbee:camelbee-core:jar:4.3.0:compile -- module camelbee.core (auto)
+   io.camelbee:camelbee-core:jar:5.0.0:compile -- module camelbee.core (auto)
    io.netty:netty-buffer:jar:4.2.20.Final:compile -- module io.netty.buffer
    io.netty:netty-codec-base:jar:4.2.20.Final:compile -- module io.netty.codec
    io.netty:netty-codec-classes-quic:jar:4.2.20.Final:compile -- module io.netty.codec.classes.quic

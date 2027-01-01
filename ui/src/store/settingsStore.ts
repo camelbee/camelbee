@@ -11,6 +11,12 @@ export interface SettingsState {
   maxTextFieldChars: number; // [1000..30000]
   waterfallHeight: number; // px [140..900]
   messagePanelWidth: number; // px [280..1000]
+  followAgent: boolean; // whether an AI agent may open things on this screen
+  microphoneAccepted: boolean; // whether the user read where the voice goes
+  keepListeningAccepted: boolean; // the same, for a microphone that stays on
+  readAloud: boolean; // whether answers of the agent are read aloud
+  voiceLanguage: string; // such as en-US; empty is the language of the browser
+  voice: string; // voiceURI of the voice that reads aloud; empty is chosen by itself
 
   setTheme: (theme: 'light' | 'dark') => void;
   setHealthUrl: (url: string) => void;
@@ -21,6 +27,12 @@ export interface SettingsState {
   setMaxTextFieldChars: (chars: number) => void;
   setWaterfallHeight: (height: number) => void;
   setMessagePanelWidth: (width: number) => void;
+  setFollowAgent: (follow: boolean) => void;
+  acceptMicrophone: () => void;
+  acceptKeepListening: () => void;
+  setReadAloud: (readAloud: boolean) => void;
+  setVoiceLanguage: (language: string) => void;
+  setVoice: (voice: string) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -35,6 +47,12 @@ export const useSettingsStore = create<SettingsState>()(
       maxTextFieldChars: 10000,
       waterfallHeight: 256,
       messagePanelWidth: 400,
+      followAgent: true,
+      microphoneAccepted: false,
+      keepListeningAccepted: false,
+      readAloud: false,
+      voiceLanguage: '',
+      voice: '',
 
       setTheme: (theme) => set({ theme }),
       setHealthUrl: (healthUrl) => set({ healthUrl }),
@@ -51,6 +69,12 @@ export const useSettingsStore = create<SettingsState>()(
         set({ waterfallHeight: Math.min(900, Math.max(140, Math.round(waterfallHeight))) }),
       setMessagePanelWidth: (messagePanelWidth) =>
         set({ messagePanelWidth: Math.min(1000, Math.max(280, Math.round(messagePanelWidth))) }),
+      setFollowAgent: (followAgent) => set({ followAgent }),
+      acceptMicrophone: () => set({ microphoneAccepted: true }),
+      acceptKeepListening: () => set({ microphoneAccepted: true, keepListeningAccepted: true }),
+      setReadAloud: (readAloud) => set({ readAloud }),
+      setVoiceLanguage: (voiceLanguage) => set({ voiceLanguage }),
+      setVoice: (voice) => set({ voice }),
     }),
     {
       name: 'camelbee-settings',

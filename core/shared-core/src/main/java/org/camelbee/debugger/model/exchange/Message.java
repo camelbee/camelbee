@@ -48,6 +48,8 @@ public class Message {
 
   private String parentExchangeId;
 
+  private long id;
+
   /**
    * Message Constructor.
    *
@@ -100,7 +102,8 @@ public class Message {
     this.endpoint = UriSanitizer.sanitize(endpoint, ExchangeUtils.getMasker());
     this.endpointId = endpointId;
     this.messageType = messageType;
-    this.exception = exception;
+    // redacted here for the same reason: an exception text can quote a URL or a piece of the payload
+    this.exception = ExchangeUtils.maskExceptionText(exception);
     this.timeStamp = "%d".formatted(System.currentTimeMillis());
     this.timeTaken = timeTaken;
   }
@@ -170,5 +173,21 @@ public class Message {
 
   public void setParentExchangeId(String parentExchangeId) {
     this.parentExchangeId = parentExchangeId;
+  }
+
+  /**
+   * Identifies this message within the running application: numbered in the order of recording, and
+   * not reused after the messages are cleared. The exchange id cannot do that, as one exchange has
+   * many messages.
+   *
+   * @return the id, or 0 when the message was not recorded.
+   */
+  public long getId() {
+    return id;
+  }
+
+  /** Set once, before the message is published to the message list. */
+  public void setId(long id) {
+    this.id = id;
   }
 }

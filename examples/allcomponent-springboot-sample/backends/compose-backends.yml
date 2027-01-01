@@ -8,7 +8,7 @@ services:
       - 80:80
       
   mongo:
-    image: mongo:latest
+    image: mongo:9.0
     ports:
       - 27017:27017
     environment:
@@ -19,7 +19,7 @@ services:
       - ./sql/mongodb:/docker-entrypoint-initdb.d
 
   mariadb:
-    image: 'mariadb:10.7.8'
+    image: 'mariadb:12.3'
     volumes:
       - ./sql/mariadb:/docker-entrypoint-initdb.d
     environment:
@@ -34,7 +34,7 @@ services:
 
 
   mosquitto:
-    image: eclipse-mosquitto:latest
+    image: eclipse-mosquitto:2.1-alpine
     volumes:
       - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf
     ports:
@@ -42,7 +42,7 @@ services:
       - 9001:9001        # Websockets (if you need it)
 
   myartemis:
-    image: 'apache/activemq-artemis:latest-alpine'
+    image: 'apache/artemis:2.58.0-alpine'
     environment:
       ARTEMIS_USER: artemis
       ARTEMIS_PASSWORD: artemis
@@ -63,7 +63,7 @@ services:
       - 61613:61613
 
   rabbitmq:
-    image: "rabbitmq:3-management"
+    image: "rabbitmq:4.4-management"
     ports:
       - 5672:5672      # AMQP port
       - 15672:15672   # Management UI
@@ -72,37 +72,31 @@ services:
       - RABBITMQ_DEFAULT_PASS=guest
     restart: always
 
-  zookeeper:
-    image: 'confluentinc/cp-zookeeper:7.6.1'
-    networks:
-      kafka_network:
-        aliases:
-          - zookeeper
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-      
   broker:
-    image: 'confluentinc/cp-kafka:7.6.1'
+    image: 'confluentinc/cp-kafka:8.4.2'
     networks:
       kafka_network:
         aliases:
           - broker
     ports:
       - "9092:9092"
-    depends_on:
-      - zookeeper
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      # Kafka 4 manages itself (KRaft) and needs no ZooKeeper. The id can be any fixed one.
+      CLUSTER_ID: Y2FtZWxiZWUtdGVzdHMtMQ
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:29093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://broker:29092
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
 
   kafka-mktopics:
-    image: 'confluentinc/cp-kafka:7.6.1'
+    image: 'confluentinc/cp-kafka:8.4.2'
     networks:
       kafka_network:
         aliases:
@@ -112,7 +106,7 @@ services:
     entrypoint: ['/bin/bash', '-c']
     command: |
       "echo Waiting for Kafka to be ready... 
-       cub kafka-ready -b broker:29092 1 80
+       until kafka-topics --bootstrap-server broker:29092 --list > /dev/null 2>&1; do sleep 2; done
       
        echo -e 'Creating camelbee topics'
 

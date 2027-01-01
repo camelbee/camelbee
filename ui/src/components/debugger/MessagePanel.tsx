@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useDebuggerStore } from '@/store/debuggerStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useDragResize } from '@/hooks/useDragResize';
-import { buildInteractionsForEdge, type Interaction } from '@/utils/messageMatching';
+import { useMaximize } from '@/hooks/useMaximize';
+import { MaximizeButton } from '@/components/MaximizeButton';
+import { buildInteractionsForEdge, computeEdgeStats, type Interaction } from '@/utils/messageMatching';
 import type { MessageEdge } from '@/utils/routeGraph';
 import type { Message } from '@/types';
 
@@ -16,6 +18,7 @@ const MIN_GRAPH_PX = 240;
 export function MessagePanel({ edges }: MessagePanelProps) {
   const selectedEdgeId = useDebuggerStore((s) => s.selectedEdgeId);
   const selectEdge = useDebuggerStore((s) => s.selectEdge);
+  const focusMessageId = useDebuggerStore((s) => s.focusMessageId);
   const filteredMessages = useDebuggerStore((s) => s.filteredMessages);
   const timelineIndex = useDebuggerStore((s) => s.timelineIndex);
   const setTimelineIndex = useDebuggerStore((s) => s.setTimelineIndex);
@@ -47,10 +50,40 @@ export function MessagePanel({ edges }: MessagePanelProps) {
     return buildInteractionsForEdge(slicedMessages, edge, edges);
   }, [edge, edges, slicedMessages]);
 
-  // Reset interaction index when edge changes
+  // Reset interaction index when edge changes: to the message asked for, or to the last one
   useEffect(() => {
-    setInteractionIdx(Math.max(0, interactions.length - 1));
-  }, [selectedEdgeId, interactions.length]);
+    const wanted = focusMessageId === null
+      ? -1
+      : interactions.findIndex((i) => i.request?.id === focusMessageId || i.response?.id === focusMessageId);
+    setInteractionIdx(wanted >= 0 ? wanted : Math.max(0, interactions.length - 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- interactions is a new list on every poll
+  }, [selectedEdgeId, focusMessageId, interactions.length]);
+
+  // Tell what is open, for an AI agent that is asked about "this one"
+  const setSelection = useDebuggerStore((s) => s.setSelection);
+  useEffect(() => {
+    if (!edge?.data) {
+      setSelection(null);
+      return;
+    }
+    const shown = interactions[interactionIdx];
+    const stats = computeEdgeStats(slicedMessages, edges).get(edge.id);
+    setSelection({
+      type: 'connection',
+      routeId: edge.data.sourceRouteId,
+      endpoint: edge.data.targetUri ?? edge.data.targetInputUri,
+      exchangeId: shown?.exchangeId,
+      messageId: (shown?.response ?? shown?.request)?.id,
+      exchanges: stats?.messageCount ?? 0,
+      errors: interactions.filter((i) => i.isError).length,
+      attemptsWithRetries: stats?.retryCount,
+      averageMs: stats?.avgTimeTaken,
+      longestMs: stats?.maxTimeTaken,
+    });
+  }, [edge, edges, interactions, interactionIdx, slicedMessages, setSelection]);
+  useEffect(() => () => setSelection(null), [setSelection]);
+
+  const { maximized, toggle: toggleMaximized } = useMaximize('messages', !!edge);
 
   if (!selectedEdgeId || !edge) return null;
 
@@ -67,8 +100,10 @@ export function MessagePanel({ edges }: MessagePanelProps) {
 
   return (
     <div
-      className="relative flex h-full shrink-0 flex-col border-l border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
-      style={{ width: `${width}px` }}
+      className={`flex flex-col border-l border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-900 ${
+        maximized ? 'absolute inset-0 z-20' : 'relative h-full shrink-0'
+      }`}
+      style={maximized ? undefined : { width: `${width}px` }}
       data-testid="message-panel"
     >
       {/*
@@ -76,32 +111,37 @@ export function MessagePanel({ edges }: MessagePanelProps) {
         does not take a column out of the layout, and pulled slightly outside the border so the
         cursor changes a pixel before the edge rather than a pixel after it.
       */}
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label="Resize message panel"
-        aria-valuenow={width}
-        tabIndex={0}
-        onMouseDown={onGripMouseDown}
-        onKeyDown={onGripKeyDown}
-        data-testid="message-panel-resize-handle"
-        className="group absolute -left-1 top-0 z-10 flex h-full w-2 cursor-col-resize items-center justify-center focus:outline-none"
-      >
-        <span className="h-10 w-0.5 rounded-full bg-gray-300 group-hover:bg-blue-500 group-focus:bg-blue-500 dark:bg-gray-600" />
-      </div>
+      {!maximized && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize message panel"
+          aria-valuenow={width}
+          tabIndex={0}
+          onMouseDown={onGripMouseDown}
+          onKeyDown={onGripKeyDown}
+          data-testid="message-panel-resize-handle"
+          className="group absolute -left-1 top-0 z-10 flex h-full w-2 cursor-col-resize items-center justify-center focus:outline-none"
+        >
+          <span className="h-10 w-0.5 rounded-full bg-gray-300 group-hover:bg-blue-500 group-focus:bg-blue-500 dark:bg-gray-600" />
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-300 px-3 py-2 dark:border-gray-700">
         <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
           Messages ({interactions.length})
         </span>
-        <button
-          onClick={() => selectEdge(null)}
-          aria-label="Close message panel"
-          className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-        >
-          ✕
-        </button>
+        <div className="flex shrink-0 items-center gap-3">
+          <MaximizeButton name="messages" maximized={maximized} onToggle={toggleMaximized} />
+          <button
+            onClick={() => selectEdge(null)}
+            aria-label="Close message panel"
+            className="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       {/* Navigation */}

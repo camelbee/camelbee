@@ -27,16 +27,21 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import java.util.Set;
 import org.camelbee.debugger.controller.AuthController;
+import org.camelbee.mcp.McpController;
 
 /**
  * Asks for a token at the endpoint itself, as a second check after {@link CamelBeeAuthFilter}.
  *
- * <p>Every controller next to {@link AuthController} is guarded, so a new one is by default.
+ * <p>Every controller of CamelBee is guarded, so a new one is by default. Not {@link AuthController},
+ * where the token comes from, and {@link McpController}, where agents use a token of their own.
  */
 @Provider
 @Priority(Priorities.AUTHENTICATION)
 public class CamelBeeEndpointGuard implements ContainerRequestFilter {
+
+  private static final Set<String> GUARDED_PACKAGES = Set.of(AuthController.class.getPackageName(), McpController.class.getPackageName());
 
   @Inject
   AuthService authService;
@@ -81,7 +86,8 @@ public class CamelBeeEndpointGuard implements ContainerRequestFilter {
 
   private static boolean isGuarded(Class<?> resource) {
     return resource != null
-        && resource.getPackageName().equals(AuthController.class.getPackageName())
-        && !AuthController.class.isAssignableFrom(resource);
+        && GUARDED_PACKAGES.contains(resource.getPackageName())
+        && !AuthController.class.isAssignableFrom(resource)
+        && !McpController.class.isAssignableFrom(resource);
   }
 }

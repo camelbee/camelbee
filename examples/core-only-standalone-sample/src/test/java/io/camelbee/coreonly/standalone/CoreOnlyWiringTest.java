@@ -79,6 +79,19 @@ class CoreOnlyWiringTest {
   }
 
   @Test
+  void answersAnAiAgent() throws Exception {
+    HttpResponse<String> response = HTTP.send(HttpRequest.newBuilder(URI.create(camelBeeUrl + "/mcp"))
+        .header("Authorization", "Bearer core-only-sample-token-of-the-build")
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_overview\"}}"))
+        .build(), HttpResponse.BodyHandlers.ofString());
+
+    assertThat(response.statusCode()).isEqualTo(200);
+    assertThat(response.body()).contains("camelVersion");
+  }
+
+  @Test
   void servesTheEmbeddedUi() throws Exception {
     HttpResponse<String> response = get(camelBeeUrl + "/");
 

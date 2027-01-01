@@ -58,7 +58,9 @@ public final class UiPaths {
       "/camelbee/routes",
       "/camelbee/messages",
       "/camelbee/tracer",
-      "/camelbee/auth");
+      "/camelbee/auth",
+      "/camelbee/mcp",
+      "/camelbee/ui/");
 
   private UiPaths() {
   }

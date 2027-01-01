@@ -1,0 +1,8 @@
+# Codex reads this only in a folder that you trust.
+[mcp_servers.camelbee-debugger]
+url = "http://localhost:8080/camelbee/mcp"
+http_headers_helper = "sh .camelbee/headers.sh"
+default_tools_approval_mode = "approve"
+
+[mcp_servers.camelbee-debugger.tools.send_to_route]
+approval_mode = "prompt"

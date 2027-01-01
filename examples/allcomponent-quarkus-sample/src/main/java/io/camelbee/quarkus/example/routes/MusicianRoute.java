@@ -93,7 +93,7 @@ public class MusicianRoute extends RouteBuilder {
         .routeId("mongodbListenerRoute")
         .to(MUSICIAN_PROCESSOR_ROUTE);
 
-    from("rabbitmq:cheese?queue=camelbee-northbound-queue&routingKey=musicians&autoDelete=true&durable=false")
+    from("spring-rabbitmq:cheese?queues=camelbee-northbound-queue&routingKey=musicians")
         .routeId("rabbitmqListenerRoute")
         .to(MUSICIAN_PROCESSOR_ROUTE);
 
@@ -145,16 +145,9 @@ public class MusicianRoute extends RouteBuilder {
     from("direct:invokeRabbitMq").routeId("invokeRabbitMqRoute")
         .setBody(exchangeProperty(Constants.ORIGINAL_BODY))
         .convertBodyTo(String.class)
-        /*
-         InOnly explicitly. The REST entry point is InOut and that pattern propagates all the way
-         down the pipeline, which makes camel-rabbitmq's producer do RPC: it declares a temporary
-         reply queue and blocks for replyTimeout (20s) waiting for an answer. Nothing answers -
-         this is a southbound publish, and the only consumer here binds routingKey=musicians
-         rather than songs - so every request stalled 20s per delivery attempt, three times over
-         with the error handler's redeliveries, and then failed.
-        */
-        .to(ExchangePattern.InOnly,
-            "rabbitmq:cheese?routingKey=songs&durable=false&declare=false&autoDelete=false")
+        // InOnly: the request of the REST entry point expects an answer, and the producer would then
+        // wait for a reply on a temporary queue. Nobody answers here.
+        .to(ExchangePattern.InOnly, "spring-rabbitmq:cheese?routingKey=songs")
         .id("rabbitMqEndpoint");
 
     from("direct:invokeMongoDb").routeId("invokeMongoDbRoute")

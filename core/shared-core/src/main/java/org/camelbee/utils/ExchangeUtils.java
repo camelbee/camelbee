@@ -191,7 +191,24 @@ public class ExchangeUtils {
    * that were removed.
    */
   private static String maskAndLimit(String body) {
-    final String masked = masker.maskBody(body);
+    return limit(masker.maskBody(body));
+  }
+
+  /**
+   * Redacts the text of an exception, then cuts it like a body.
+   *
+   * <p>Such a text quotes whatever failed: the URL of a call with its query, or a piece of the
+   * payload that could not be read. So it gets the redaction of a URI as well as that of a body. Like
+   * body masking this is best effort: a value that has no key in front of it is not recognised.
+   *
+   * @param text the exception message, possibly null.
+   * @return the redacted text, at most as long as a body may be.
+   */
+  public static String maskExceptionText(String text) {
+    return limit(masker.maskBody(masker.maskUri(text)));
+  }
+
+  private static String limit(String masked) {
     final int limit = maxBodyLength;
 
     if (masked == null || limit <= 0 || masked.length() <= limit) {

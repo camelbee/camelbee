@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { RouteNode } from './RouteNode';
+import { initialAgentState, useAgentStore } from '@/store/agentStore';
+import { useDebuggerStore } from '@/store/debuggerStore';
 import type { RouteNodeData } from '@/utils/routeGraph';
 import { FlowWrapper, nodeProps } from '@/test/flowWrapper';
 
@@ -91,5 +93,25 @@ describe('RouteNode', () => {
       'title',
       'Endpoint: http://localhost:8080/api/health?bridgeEndpoint=true',
     );
+  });
+
+  it('has a code button only when the application allows it', () => {
+    useAgentStore.setState(initialAgentState);
+    renderNode({ label: 'orders', componentType: 'direct', kind: 'internal', routeId: 'orderRoute' });
+    expect(screen.queryByRole('button')).toBeNull();
+
+    act(() => useAgentStore.setState({ codeEnabled: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show code of orderRoute' }));
+    expect(useAgentStore.getState().codeTarget).toEqual({ title: 'orderRoute', routeIds: ['orderRoute'] });
+    act(() => useAgentStore.setState(initialAgentState));
+  });
+
+  it('marks the route an AI agent points at', () => {
+    renderNode({ label: 'orders', componentType: 'direct', kind: 'internal', routeId: 'orderRoute' });
+    const card = screen.getByText('orders').closest('[title]')!;
+    expect(card.className).not.toContain('ring-violet-500');
+    act(() => useDebuggerStore.getState().highlightRoute('orderRoute'));
+    expect(card.className).toContain('ring-violet-500');
+    act(() => useDebuggerStore.getState().highlightRoute(null));
   });
 });

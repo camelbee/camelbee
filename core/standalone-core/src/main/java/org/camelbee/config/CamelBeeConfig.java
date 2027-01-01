@@ -17,6 +17,7 @@
 package org.camelbee.config;
 
 import org.apache.camel.CamelContext;
+import org.camelbee.debugger.service.MessageService;
 
 /**
  * Immutable holder of CamelBee configuration flags for the standalone runtime.
@@ -35,6 +36,7 @@ public final class CamelBeeConfig {
   private final boolean metricsEnabled;
   private final long tracerMaxIdleTime;
   private final long tracerMaxMessagesCount;
+  private final String tracerMaxTotalSize;
   private final boolean maskingEnabled;
   private final String maskedKeys;
   private final boolean tracerBodyEnabled;
@@ -44,15 +46,21 @@ public final class CamelBeeConfig {
   private final String authPassword;
   private final long authSessionTimeout;
   private final String corsAllowedOrigin;
+  private final boolean mcpEnabled;
+  private final String mcpToken;
+  private final boolean mcpTriggerEnabled;
+  private final boolean codeEnabled;
+  private final boolean voiceEnabled;
 
   @SuppressWarnings("java:S107")
   private CamelBeeConfig(boolean contextEnabled, boolean tracerEnabled, boolean loggingEnabled,
       boolean notifierEnabled, boolean routeConfigurerEnabled, boolean metricsEnabled,
-      long tracerMaxIdleTime, long tracerMaxMessagesCount,
+      long tracerMaxIdleTime, long tracerMaxMessagesCount, String tracerMaxTotalSize,
       boolean maskingEnabled, String maskedKeys, boolean tracerBodyEnabled,
       int tracerMaxBodyLength,
       boolean authEnabled, String authUsername, String authPassword, long authSessionTimeout,
-      String corsAllowedOrigin) {
+      String corsAllowedOrigin, boolean mcpEnabled, String mcpToken, boolean mcpTriggerEnabled,
+      boolean codeEnabled, boolean voiceEnabled) {
     this.contextEnabled = contextEnabled;
     this.tracerEnabled = tracerEnabled;
     this.loggingEnabled = loggingEnabled;
@@ -61,6 +69,7 @@ public final class CamelBeeConfig {
     this.metricsEnabled = metricsEnabled;
     this.tracerMaxIdleTime = tracerMaxIdleTime;
     this.tracerMaxMessagesCount = tracerMaxMessagesCount;
+    this.tracerMaxTotalSize = tracerMaxTotalSize;
     this.maskingEnabled = maskingEnabled;
     this.maskedKeys = maskedKeys;
     this.tracerBodyEnabled = tracerBodyEnabled;
@@ -70,6 +79,11 @@ public final class CamelBeeConfig {
     this.authPassword = authPassword;
     this.authSessionTimeout = authSessionTimeout;
     this.corsAllowedOrigin = corsAllowedOrigin;
+    this.mcpEnabled = mcpEnabled;
+    this.mcpToken = mcpToken;
+    this.mcpTriggerEnabled = mcpTriggerEnabled;
+    this.codeEnabled = codeEnabled;
+    this.voiceEnabled = voiceEnabled;
   }
 
   /**
@@ -91,6 +105,7 @@ public final class CamelBeeConfig {
         resolveBoolean(camelContext, "camelbee.metrics-enabled", true),
         resolveLong(camelContext, "camelbee.tracer-max-idle-time", 300000L),
         resolveLong(camelContext, "camelbee.tracer-max-messages-count", 1000L),
+        resolveString(camelContext, "camelbee.tracer-max-total-size", MessageService.DEFAULT_MAX_TOTAL_SIZE),
         /*
          Masking defaults to ON, unlike every other switch here. The rest fail closed by staying
          off; this one fails closed by staying on - forgetting to configure it must not be the
@@ -110,7 +125,14 @@ public final class CamelBeeConfig {
         resolveString(camelContext, "camelbee.password", null),
         resolveLong(camelContext, "camelbee.session-timeout", 120000L),
         // Empty by default: CORS stays closed unless the UI dev server needs it.
-        resolveString(camelContext, "camelbee.cors-allowed-origin", null));
+        resolveString(camelContext, "camelbee.cors-allowed-origin", null),
+        // AI agents connect only when somebody switches this on.
+        resolveBoolean(camelContext, "camelbee.mcp.enabled", false),
+        resolveString(camelContext, "camelbee.mcp.token", null),
+        resolveBoolean(camelContext, "camelbee.mcp.trigger-enabled", false),
+        resolveBoolean(camelContext, "camelbee.code-enabled", false),
+        // Only offers it: each user still has to switch it on in the browser.
+        resolveBoolean(camelContext, "camelbee.voice-enabled", true));
   }
 
   private static String resolveString(CamelContext camelContext, String key, String defaultValue) {
@@ -177,9 +199,38 @@ public final class CamelBeeConfig {
     return tracerBodyEnabled;
   }
 
+  /** Most memory for all traced messages together, such as {@code 50MB}; 0 means no limit. */
+  public String getTracerMaxTotalSize() {
+    return tracerMaxTotalSize;
+  }
+
   /** Longest body text kept per traced message, in characters; zero or less means no cap. */
   public int getTracerMaxBodyLength() {
     return tracerMaxBodyLength;
+  }
+
+  /** Whether the UI and agents may see the code and settings of routes. */
+  public boolean isCodeEnabled() {
+    return codeEnabled;
+  }
+
+  /** Whether the chat of the UI offers the microphone and reading aloud. */
+  public boolean isVoiceEnabled() {
+    return voiceEnabled;
+  }
+
+  public boolean isMcpEnabled() {
+    return mcpEnabled;
+  }
+
+  /** The token an AI agent has to send; null means "generate one and log it". */
+  public String getMcpToken() {
+    return mcpToken;
+  }
+
+  /** Whether an AI agent may send messages to routes. */
+  public boolean isMcpTriggerEnabled() {
+    return mcpTriggerEnabled;
   }
 
   public boolean isAuthEnabled() {

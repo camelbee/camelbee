@@ -1,4 +1,4 @@
-// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:4.3.0
+// camel-k: dependency=mvn:io.camelbee:camelbee-quarkus-core-camelk:5.0.0
 // camel-k: dependency=camel:http
 // camel-k: dependency=camel:mock
 // camel-k: dependency=camel:seda
@@ -17,6 +17,7 @@
 // camel-k: property=camelbee.masking-enabled=true
 // camel-k: property=camelbee.tracer-body-enabled=true
 // camel-k: property=camelbee.tracer-max-body-length=100000
+// camel-k: property=camelbee.tracer-max-total-size=50MB
 // camel-k: property=camelbee.sample.self-url=http://localhost:8080
 // camel-k: property=camelbee.sample.timer-period=10000
 // camel-k: property=camelbee.sample.timer-delay=5000

@@ -30,7 +30,7 @@ The simplest path. Use `camelbee-standalone-starter` as your project's parent PO
 <parent>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-starter</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </parent>
 ```
 
@@ -42,7 +42,7 @@ For projects with an existing parent POM. Add the CamelBee core library directly
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -80,7 +80,7 @@ mvn -f pom-custom.xml clean install    # run in ./camelbee/core/standalone-core
 <dependency>
   <groupId>io.camelbee</groupId>
   <artifactId>camelbee-standalone-core-custom</artifactId>
-  <version>4.3.0</version>
+  <version>5.0.0</version>
 </dependency>
 <dependency>
   <groupId>org.apache.camel</groupId>
@@ -146,6 +146,7 @@ camelbee.tracer-max-idle-time = 300000
 camelbee.tracer-max-messages-count = 1000
 # characters of each body kept after redaction, a longer one is cut; 0 keeps it whole (default: 100000)
 camelbee.tracer-max-body-length = 100000
+camelbee.tracer-max-total-size = 50MB
 # when enabled redacts configured keys out of traced headers and bodies (default: true)
 camelbee.masking-enabled = true
 # comma-separated key names to redact; replaces the built-in list entirely (default: see below)
@@ -187,10 +188,16 @@ sensitive is stored and filtered later.
 
 | property | default | meaning |
 | --- | --- | --- |
-| `camelbee.masking-enabled` | **`true`** | Redact configured keys out of headers and bodies. |
+| `camelbee.masking-enabled` | **`true`** | Redact configured keys out of headers, bodies and exception texts. |
 | `camelbee.masked-keys` | see below | Comma-separated key names, replacing the defaults entirely. |
 | `camelbee.tracer-body-enabled` | `true` | Set `false` to never capture bodies at all. |
 | `camelbee.tracer-max-body-length` | `100000` | Characters of each body kept, after redaction; a longer body is cut and marked `... [truncated, N chars total]`, in the UI and the log alike. The capture filter, the UI search and the logged `size` see only the part that was kept. Does not affect headers. `0` or less keeps bodies whole. |
+| `camelbee.tracer-max-total-size` | `50MB` | Memory for all traced messages together (estimate). When it is reached, recording stops and the UI warns, as with the message count. `0` for no limit. |
+| `camelbee.mcp.enabled` | `false` | Lets AI agents use the debugger, at `/camelbee/mcp`. See [Debugging with an AI Agent](https://github.com/camelbee/camelbee/blob/main/README.md#debugging-with-an-ai-agent). |
+| `camelbee.mcp.token` | *(none)* | The token an agent has to send. Set it, or via `CAMELBEE_MCP_TOKEN`; use a random one of at least 24 characters. Blank means one is generated at startup and logged. |
+| `camelbee.mcp.trigger-enabled` | `false` | Lets an agent also send test messages to `direct:` and `seda:` routes. What the route does really happens, so only use this for development and test. |
+| `camelbee.code-enabled` | `false` | Shows the code and settings of a route in the UI, with a button on every box of the diagram. Needs the login. |
+| `camelbee.voice-enabled` | `true` | Offers the microphone and "Read answers aloud" in the chat with an AI agent. Each user still has to switch them on. `false` removes both for everybody. |
 
 Unlike every other `camelbee.*` switch, masking defaults to **on**. The others fail closed by
 staying off; this one fails closed by staying on.
@@ -264,7 +271,7 @@ it**. They are separate controls and you want both.
 | `camelbee.auth-enabled` | **`true`** | Require a login. Setting it `false` logs a warning at startup. |
 | `camelbee.username` | `camelbee` | The login name. Not a secret. |
 | `camelbee.password` | *(generated)* | Blank means one is generated at startup and written to the log. |
-| `camelbee.session-timeout` | `120000` (2 min) | Idle window. Each request re-issues the token, so an active session never expires and an abandoned one does. |
+| `camelbee.session-timeout` | `120000` (2 min) | Idle window. Each request re-issues the token, so an active session never expires and an abandoned one does. The UI's own contact with an AI agent does not count. |
 
 **There is deliberately no default password.** A published default — `camelbee/camelbee` in a README
 — protects nobody, because the value is in the documentation, while looking as though it does. With

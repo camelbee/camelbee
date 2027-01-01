@@ -172,6 +172,36 @@ test.describe('message tracing', () => {
     expect((await panel.boundingBox())!.width).toBeCloseTo(after, 0);
   });
 
+  test('a maximized panel covers the diagram, and gets its old size back', async ({ page }) => {
+    await clickEdge(page, ENRICH_EDGE);
+    const messages = page.getByTestId('message-panel');
+    const before = (await messages.boundingBox())!;
+    const window = page.viewportSize()!;
+
+    await messages.getByLabel('Maximize messages').click();
+    const large = (await messages.boundingBox())!;
+    expect(large.x).toBeCloseTo(0, 0);
+    expect(large.width).toBeCloseTo(window.width, 0);
+    // the toolbar above it and the timeline below it stay in reach
+    await page.getByRole('button', { name: 'Waterfall' }).click({ trial: true });
+    expect(large.y + large.height).toBeLessThan(window.height - 10);
+
+    await messages.getByLabel('Restore messages').click();
+    expect(await messages.boundingBox()).toEqual(before);
+  });
+
+  test('a click in a maximized waterfall shows the messages next to it', async ({ page }) => {
+    await page.getByRole('button', { name: 'Waterfall' }).click();
+    const waterfall = page.getByTestId('waterfall-panel');
+    const before = (await waterfall.boundingBox())!.height;
+    await waterfall.getByLabel('Maximize waterfall').click();
+    expect((await waterfall.boundingBox())!.height).toBeGreaterThan(before + 100);
+
+    await waterfall.locator('[data-testid^="waterfall-row"]').nth(1).click();
+    await expect(page.getByTestId('message-panel')).toBeVisible();
+    expect((await waterfall.boundingBox())!.height).toBeCloseTo(before, 0);
+  });
+
   test('the capture filter records only the matching flow, server side', async ({ page, request }) => {
     // restart tracing with a filter that only one of two requests can match
     await page.getByRole('button', { name: 'Stop Tracing' }).click();

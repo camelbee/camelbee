@@ -210,6 +210,32 @@ class MaskerTest {
   class OtherShapes {
 
     @Test
+    @DisplayName("redacts a bearer token that has no key in front of it")
+    void redactsBareBearerToken() {
+      String token = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJlZ2UifQ.c2lnbmF0dXJl_-x==";
+
+      assertThat(DEFAULTS.maskBody("Bearer " + token)).isEqualTo("Bearer ***");
+      assertThat(DEFAULTS.maskBody("sent: bearer  " + token + " to the server"))
+          .isEqualTo("sent: bearer  *** to the server");
+    }
+
+    @Test
+    @DisplayName("leaves a sentence with the word bearer in it alone")
+    void leavesTheWordBearerAlone() {
+      String body = "The bearer certificate belongs to the bearer of this letter.";
+
+      assertThat(DEFAULTS.maskBody(body)).isEqualTo(body);
+    }
+
+    @Test
+    @DisplayName("leaves a bearer token alone when the configured keys have nothing to do with tokens")
+    void leavesBearerTokenWithOtherKeys() {
+      String body = "Bearer eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJlZ2UifQ";
+
+      assertThat(new Masker(true, List.of("iban")).maskBody(body)).isEqualTo(body);
+    }
+
+    @Test
     @DisplayName("redacts xml elements, including namespaced ones")
     void redactsXml() {
       String masked = DEFAULTS.maskBody("<user><name>ege</name><password>hunter2</password></user>");

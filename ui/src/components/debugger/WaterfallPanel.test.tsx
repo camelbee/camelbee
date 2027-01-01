@@ -692,3 +692,39 @@ describe('WaterfallPanel bar geometry', () => {
     }
   });
 });
+
+describe('WaterfallPanel - failures and the flow an AI agent opened', () => {
+  const failure = makeMessage({
+    id: 50, exchangeId: 'broken', exchangeEventType: 'COMPLETED', messageType: 'ERROR_RESPONSE',
+    routeId: null, endpoint: 'timerRoute', timeStamp: '9000', exception: 'no stock',
+  });
+
+  it('shows a flow that failed without sending anything, with the reason', () => {
+    seed([failure]);
+    render(<WaterfallPanel onClose={vi.fn()} />);
+    expect(screen.getByText('timerRoute')).toBeInTheDocument();
+    expect(screen.getByText('Error')).toBeInTheDocument();
+    expect(screen.getByText('no stock')).toBeInTheDocument();
+  });
+
+  it('does not show a failure that comes later than the timeline position', () => {
+    const [request, response] = hop('ex-1', 'mock:a', 1000, 10);
+    seed([{ ...request!, id: 60 }, { ...response!, id: 61 }, { ...failure, id: 60.5 }]);
+    render(<WaterfallPanel onClose={vi.fn()} />);
+    expect(screen.getByText('no stock')).toBeInTheDocument();
+    act(() => useDebuggerStore.getState().setTimelineIndex(0));
+    expect(screen.queryByText('no stock')).toBeNull();
+  });
+
+  it('opens and marks the flow an agent points at, also when it is an old one', () => {
+    seed(Array.from({ length: 60 }, (_, i) => hop(`ex-${i}`, 'mock:a', 1000 + i * 100, 10)).flat());
+    render(<WaterfallPanel onClose={vi.fn()} />);
+    expect(screen.queryByText('ex-0')).toBeNull();
+
+    act(() => useDebuggerStore.getState().focusFlow('ex-0'));
+    const flow = screen.getByText('ex-0').closest('[data-testid="waterfall-flow"]')!;
+    expect(flow).toHaveAttribute('data-focused', 'true');
+    expect(within(flow as HTMLElement).getByRole('button', { name: /ex-0/ })).toHaveAttribute('aria-expanded', 'true');
+    act(() => useDebuggerStore.getState().setWaterfallOpen(false));
+  });
+});

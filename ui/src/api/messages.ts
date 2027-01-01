@@ -1,34 +1,38 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { MessageListWithInfo, TraceStatus } from '../types';
+import { mayExtendSession } from '@/utils/activity';
 import { apiFetch } from './client';
 
 /** GET /camelbee/messages — poll for traced messages */
-function fetchMessages(
+export function fetchMessages(
   index: number,
   addVersion: number,
   resetVersion: number,
+  keepsSession: boolean,
 ): Promise<MessageListWithInfo> {
   const params = new URLSearchParams({
     index: String(index),
     addVersion: String(addVersion),
     resetVersion: String(resetVersion),
   });
-  return apiFetch<MessageListWithInfo>(`/camelbee/messages?${params}`);
+  return apiFetch<MessageListWithInfo>(`/camelbee/messages?${params}`, undefined, keepsSession ? undefined : mayExtendSession);
 }
 
 /**
  * Hook for polling messages. Caller manages version/index state and
- * passes them in. Polling is enabled via `enabled`.
+ * passes them in. Polling is enabled via `enabled`. `keepsSession`: the user started the tracing, so
+ * it keeps the login alive; without it an unattended tab signs out as usual.
  */
 export function useMessages(
   index: number,
   addVersion: number,
   resetVersion: number,
   enabled: boolean,
+  keepsSession = true,
 ) {
   return useQuery({
     queryKey: ['messages', index, addVersion, resetVersion],
-    queryFn: () => fetchMessages(index, addVersion, resetVersion),
+    queryFn: () => fetchMessages(index, addVersion, resetVersion, keepsSession),
     enabled,
     refetchInterval: enabled ? 2000 : false,
   });

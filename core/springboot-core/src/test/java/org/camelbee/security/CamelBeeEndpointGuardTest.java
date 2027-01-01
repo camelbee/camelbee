@@ -22,6 +22,8 @@ import static org.mockito.Mockito.mock;
 import org.camelbee.debugger.controller.AuthController;
 import org.camelbee.debugger.controller.ContextController;
 import org.camelbee.debugger.controller.TracerController;
+import org.camelbee.mcp.McpController;
+import org.camelbee.mcp.UiLinkController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -49,7 +51,7 @@ class CamelBeeEndpointGuardTest {
   }
 
   @ParameterizedTest
-  @ValueSource(classes = {ContextController.class, TracerController.class})
+  @ValueSource(classes = {ContextController.class, TracerController.class, UiLinkController.class})
   @DisplayName("a data endpoint without a token is refused, whatever the path was")
   void refusesWithoutToken(Class<?> controller) throws Exception {
     assertThat(passes(authService, methodOf(controller), null)).isFalse();
@@ -69,6 +71,8 @@ class CamelBeeEndpointGuardTest {
   @DisplayName("the login endpoint and the application's own handlers need no token")
   void leavesOthersOpen() throws Exception {
     assertThat(passes(authService, methodOf(AuthController.class), null)).isTrue();
+    // checks a token of its own
+    assertThat(passes(authService, methodOf(McpController.class), null)).isTrue();
     assertThat(passes(authService, new HandlerMethod(new StringBuilder(), "toString"), null)).isTrue();
     assertThat(passes(authService, new Object(), null)).isTrue();
   }

@@ -49,6 +49,19 @@ class CoreOnlyWiringTest {
   }
 
   @Test
+  void answersAnAiAgent() {
+    String body = given()
+        .header("Authorization", "Bearer core-only-sample-token-of-the-build")
+        .contentType("application/json")
+        .body("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"get_overview\"}}")
+        .when().post("/camelbee/mcp")
+        .then().statusCode(200)
+        .extract().asString();
+
+    assertThat(body).contains("camelVersion");
+  }
+
+  @Test
   void servesTheEmbeddedUi() {
     String body = given()
         .accept("text/html")

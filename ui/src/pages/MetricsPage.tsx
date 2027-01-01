@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useRoutes, useMetrics, useHealth } from '@/api';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useDebuggerStore } from '@/store/debuggerStore';
 import { useMetricsStore } from '@/store/metricsStore';
 import { HealthPanel } from '@/components/HealthPanel';
 import { MetricsRouteGraph } from '@/components/metrics/MetricsRouteGraph';
 import { MetricsCharts } from '@/components/metrics/MetricsCharts';
 import { MetricsDetailModal } from '@/components/metrics/MetricsDetailModal';
-
-type View = 'topology' | 'charts';
 
 export function MetricsPage() {
   const { data: context, isLoading, error } = useRoutes();
@@ -21,7 +20,8 @@ export function MetricsPage() {
   const updateFromPrometheus = useMetricsStore((s) => s.updateFromPrometheus);
   const rawMetrics = useMetricsStore((s) => s.rawMetrics);
 
-  const [view, setView] = useState<View>('topology');
+  const view = useDebuggerStore((s) => s.metricsView);
+  const setView = useDebuggerStore((s) => s.setMetricsView);
   const [detailOpen, setDetailOpen] = useState(false);
 
   // Feed metrics data into store

@@ -98,8 +98,10 @@ succeeds still shows how many attempts it took and how long the backoff was.
 ## What gets stored, and what never does
 
 `MessageService` holds traced messages in memory, capped by
-`camelbee.tracer-max-messages-count` (default 1000). The UI warns when the cap is hit. Each body is
-capped too, by `camelbee.tracer-max-body-length` (default 100000 characters, `0` or less for no
+`camelbee.tracer-max-messages-count` (default 1000, at most 10000) and by
+`camelbee.tracer-max-total-size` (default `50MB`, an estimate of the memory they need, `0` for no
+limit). When one of them is reached, recording stops until the messages are cleared, and the UI warns.
+Each body is capped too, by `camelbee.tracer-max-body-length` (default 100000 characters, `0` or less for no
 cap). A longer body is redacted first and then cut, and ends in `... [truncated, N chars total]`.
 
 Three things happen at the point of capture, not at display time — so an unredacted value never
@@ -108,9 +110,11 @@ application:
 
 - **Redaction** (`camelbee.masking-enabled`, default on) replaces configured keys.
   Header redaction is exact key matching. **Body redaction is pattern matching** and will not catch
-  a field you have not configured — this is the one guarantee that is best-effort.
+  a field you have not configured — this is the one guarantee that is best-effort. The text of an
+  exception is redacted the same way.
 - **Body capture** can be switched off entirely with `camelbee.tracer-body-enabled=false`. This is
-  the only hard guarantee: no body text is read at all.
+  the only hard guarantee: no body text is read at all. An exception text is still recorded, and it can
+  quote a piece of the payload.
 - **The capture filter** (set at runtime from the UI or `/camelbee/tracer/filter`) records only
   flows containing the string you give it, plus the branches they spawn. Everything else is never
   recorded — it is not filtered at display time. It searches the body as stored, so it cannot match
@@ -174,6 +178,20 @@ Nothing in the UI is privileged: it uses the same REST API documented above, wit
 token, so anything it shows you can retrieve yourself with `curl`.
 
 ---
+
+## How an AI agent uses it
+
+With `camelbee.mcp.enabled` on, `POST /camelbee/mcp` answers the calls of an agent. It is a small MCP
+server in `camelbee-core`, written on Camel's own JSON classes, so it adds no dependency. It reads the
+same stored messages as the UI, after masking.
+
+The agent and the browser never talk to each other directly. The UI sends `POST /camelbee/ui/link`
+every three seconds, and half a second after something changes on the screen. It tells which page,
+filter and item are open, without message texts, and gets back what the agent wants to show. When
+agents are switched off, the UI asks once when the page loads and not again.
+
+The server puts flows together for the agent in `Flows.java`, the UI does it for the waterfall in
+`waterfall.ts`. Both are tested with the same recorded messages, so they keep showing the same.
 
 ## What it costs
 

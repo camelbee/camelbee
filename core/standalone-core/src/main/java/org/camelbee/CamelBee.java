@@ -22,11 +22,16 @@ import org.apache.camel.main.Main;
 import org.apache.camel.main.MainListenerSupport;
 import org.apache.camel.spi.UnitOfWorkFactory;
 import org.camelbee.config.CamelBeeConfig;
+import org.camelbee.config.PropertyResolver;
 import org.camelbee.debugger.service.MessageService;
 import org.camelbee.debugger.service.RouteContextService;
 import org.camelbee.logging.CamelBeeUnitOfWork;
 import org.camelbee.logging.LoggingService;
 import org.camelbee.masking.Masker;
+import org.camelbee.mcp.DebuggerAccess;
+import org.camelbee.mcp.McpServer;
+import org.camelbee.mcp.RouteCode;
+import org.camelbee.mcp.UiLink;
 import org.camelbee.notifier.CamelBeeEventNotifier;
 import org.camelbee.tracers.ExchangeCompletedEventTracer;
 import org.camelbee.tracers.ExchangeCreatedEventTracer;
@@ -127,7 +132,8 @@ public final class CamelBee {
       LOGGER.debug("CamelBee route configuration disabled via camelbee.route-configurer-enabled=false");
     }
 
-    final MessageService messageService = new MessageService(config.getTracerMaxMessagesCount());
+    final MessageService messageService = new MessageService(
+        config.getTracerMaxMessagesCount(), config.getTracerMaxTotalSize());
     final RouteContextService routeContextService = new RouteContextService(camelContext);
     final LoggingService loggingService = new LoggingService();
 
@@ -167,9 +173,19 @@ public final class CamelBee {
                 config.getAuthPassword(), config.getAuthSessionTimeout())
             : org.camelbee.security.AuthService.disabled();
 
+        final UiLink uiLink = UiLink.create(config.isMcpEnabled(), config.isCodeEnabled(),
+            config.isVoiceEnabled(), config.isAuthEnabled(),
+            new RouteCode(camelContext, routeContextService, PropertyResolver.fromCamelContext(camelContext),
+                () -> camelContext.getPropertiesComponent().loadProperties().stringPropertyNames()),
+            tracerService);
+
         final org.camelbee.http.CamelBeeHttpEndpoints endpoints = new org.camelbee.http.CamelBeeHttpEndpoints(
             camelContext, tracerService, messageService, routeContextService, authService,
-            config.getCorsAllowedOrigin());
+            config.getCorsAllowedOrigin(),
+            McpServer.create(config.isMcpEnabled(), config.getMcpToken(), config.isMcpTriggerEnabled(),
+                new DebuggerAccess(camelContext, "Standalone - Camel " + camelContext.getVersion(), tracerService,
+                    messageService, routeContextService, uiLink)),
+            uiLink);
         camelContext.addStartupListener((context, alreadyStarted) -> endpoints.register(context));
       } else {
         LOGGER.warn("CamelBee endpoints not exposed: camel-platform-http-main is not on the classpath. "

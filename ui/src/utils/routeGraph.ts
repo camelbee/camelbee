@@ -469,3 +469,16 @@ export function buildRouteTypeIndex(nodes: RouteNode[]): Map<string, string> {
   }
   return index;
 }
+
+/** The routes whose code belongs to a box: its own, or for a backend every route that calls it. */
+export function codeTargetOf(
+  nodeId: string,
+  data: RouteNodeData,
+  edges: MessageEdge[],
+): { title: string; routeIds: string[] } | null {
+  const routeIds = data.routeId
+    ? [data.routeId]
+    : edges.filter((edge) => edge.target === nodeId && edge.data).map((edge) => edge.data!.sourceRouteId);
+  if (routeIds.length === 0) return null;
+  return { title: data.routeId ?? data.fullUri ?? data.label, routeIds: [...new Set(routeIds)] };
+}

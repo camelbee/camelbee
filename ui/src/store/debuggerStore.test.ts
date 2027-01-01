@@ -109,6 +109,15 @@ describe('debuggerStore', () => {
   // DebuggerPage and RouteGraph hold the synthesized dynamic edges/nodes in component state and
   // drop them when this counter changes. Without the bump, ghost edges would outlive the
   // messages they describe.
+  it('bumps clearGeneration when somebody else cleared the messages', () => {
+    get().appendMessages([], 1, 1);
+    const before = get().clearGeneration;
+    get().appendMessages([], 2, 1);
+    expect(get().clearGeneration).toBe(before);
+    get().appendMessages([], 0, 2);
+    expect(get().clearGeneration).toBe(before + 1);
+  });
+
   it('bumps clearGeneration on every clearMessages', () => {
     const before = get().clearGeneration;
     get().clearMessages();

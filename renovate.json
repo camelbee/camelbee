@@ -86,13 +86,13 @@
       "allowedVersions": "<=0.8.16"
     },
     {
-      "description": "Avro is capped below 1.12.2 on purpose. 1.12.2 added org.apache.avro.util.ClassSecurityValidator to ClassUtils.forName, which SpecificDatumReader.setSchema reaches via SpecificData.getClass. Its default trust list is JDK scalars only, so camel-avro's data format throws SecurityException on every generated record class ('Forbidden <pkg>.Order! This class is not trusted to be included in Avro schemas'). Archetype scenario 9 caught it: all 28 springboot avro variants failed while quarkus passed on 1.12.1 from the platform BOM. 1.12.1 is the only version with both the Utf8.compareSequences the generated code needs (1.12.0, which apicurio-registry-serdes-avro-serde pulls transitively, lacks it) and no validator. Lifting this cap is not a renovate.json edit: adopting 1.12.2+ means setting org.apache.avro.SERIALIZABLE_CLASSES / SERIALIZABLE_PACKAGES in every generated microservice before the data format initialises. The runtime and the codegen plugin are grouped so they can never drift apart - dependencies/springboot/pom.xml requires avro.version to match avro-maven-plugin.version.",
+      "description": "Avro must EQUAL the version Camel uses (avro-version in camel-parent, 1.12.2 for Camel 4.24.0). Since 1.12.2 Avro only reads record classes it trusts (org.apache.avro.util.ClassSecurityValidator), and camel-avro 4.23+ calls that class to trust the generated ones: with 1.12.1 every Spring Boot Avro route dies at startup with NoClassDefFoundError ClassSecurityValidator$ClassSecurityPredicate. Archetype scenario 12 caught it. Raise the cap only together with a Camel bump. The runtime and the codegen plugin are grouped so they can never drift apart - dependencies/springboot/pom.xml requires avro.version to match avro-maven-plugin.version.",
       "groupName": "Avro (runtime + codegen plugin, must move together)",
       "matchPackageNames": [
         "org.apache.avro:avro",
         "org.apache.avro:avro-maven-plugin"
       ],
-      "allowedVersions": "<1.12.2"
+      "allowedVersions": "<=1.12.2"
     },
     {
       "description": "Quarkus langchain4j-bom must EQUAL the langchain4j-core version quarkus-camel-bom pins (1.24.0 on platform 4.0.2.1), not merely stay below the next minor. Ahead of it, every Quarkus LANGCHAIN4JAGENT/EMBEDDING project dies at boot with NoClassDefFoundError dev/langchain4j/internal/ProviderJsonSpec. The cap was '<1.20.0' until 2026-11-14, which let a 1.19.6 patch PR through; it is now an exact ceiling. Raise it only together with a quarkus.platform.version bump, to the langchain4j-core version in quarkus-camel-bom-<version>.pom.",
