@@ -70,6 +70,34 @@ class CamelBeeAuthFilterTest {
   }
 
   @Test
+  @DisplayName("without the screens there is a 404 for them, and the data still needs its token")
+  void closesScreens() {
+    filter.openPaths = new OpenPaths(true, false);
+    filter.rootPath = "/shop";
+    when(request.path()).thenReturn("/shop/camelbee/index.html");
+    filter.filter(ctx);
+    verify(response).setStatusCode(404);
+
+    when(request.path()).thenReturn("/shop/camelbee/routes");
+    when(request.uri()).thenReturn("/shop/camelbee/routes");
+    filter.filter(ctx);
+    verify(response).setStatusCode(401);
+    verify(ctx, never()).next();
+  }
+
+  @Test
+  @DisplayName("a closed CamelBee answers 404, also with a valid token")
+  void closesEverything() {
+    filter.openPaths = new OpenPaths(false, true);
+    when(request.path()).thenReturn("/camelbee/routes");
+    when(request.getHeader("Authorization")).thenReturn("Bearer " + authService.issueToken());
+    filter.filter(ctx);
+
+    verify(response).setStatusCode(404);
+    verify(ctx, never()).next();
+  }
+
+  @Test
   @DisplayName("a protected path without a token is rejected")
   void rejectsProtectedPathWithoutToken() {
     when(request.path()).thenReturn("/camelbee/routes");

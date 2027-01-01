@@ -108,6 +108,7 @@ public class CamelBeeHttpEndpoints {
   private final McpServer mcpServer;
   private final UiLink uiLink;
   private final ObjectMapper objectMapper;
+  private boolean uiEnabled = true;
 
   /**
    * Constructor.
@@ -170,6 +171,15 @@ public class CamelBeeHttpEndpoints {
   }
 
   /**
+   * Leaves out the screens; the API stays. Has to be called before {@link #register}.
+   *
+   * @param uiEnabled whether the screens are served.
+   */
+  public void setUiEnabled(boolean uiEnabled) {
+    this.uiEnabled = uiEnabled;
+  }
+
+  /**
    * Registers the CamelBee API and UI on the management server's router. Must be called once the
    * CamelContext is fully started, since the management router is only created when that server
    * starts. No-op (with a warning) if the management server is not available.
@@ -191,10 +201,12 @@ public class CamelBeeHttpEndpoints {
     }
 
     registerApi(router);
-    registerUi(router);
+    if (uiEnabled) {
+      registerUi(router);
+    }
 
-    LOGGER.info("CamelBee UI and API available on the management server (port {}) at {}.",
-        management.getPort(), BASE_PATH);
+    LOGGER.info("CamelBee {} available on the management server (port {}) at {}.",
+        uiEnabled ? "UI and API" : "API", management.getPort(), BASE_PATH);
   }
 
   private void registerApi(VertxPlatformHttpRouter router) {

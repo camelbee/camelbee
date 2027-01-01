@@ -198,6 +198,12 @@ sensitive is stored and filtered later.
 | `camelbee.mcp.trigger-enabled` | `false` | Lets an agent also send test messages to `direct:` and `seda:` routes. What the route does really happens, so only use this for development and test. |
 | `camelbee.code-enabled` | `false` | Shows the code and settings of a route in the UI, with a button on every box of the diagram. Needs the login. |
 | `camelbee.voice-enabled` | `true` | Offers the microphone and "Read answers aloud" in the chat with an AI agent. Each user still has to switch them on. `false` removes both for everybody. |
+| `camelbee.ui-enabled` | `true` | Set `false` to leave out the screens (404). The data, the login and the access for AI agents stay. |
+| `camelbee.recorder.enabled` | `false` | Writes every step to the log, also when nobody is tracing, so that a problem can be looked at later. See [Recording to the Log](https://github.com/camelbee/camelbee/blob/main/README.md#recording-to-the-log). |
+| `camelbee.recorder.bodies` | `false` | Also writes bodies and headers, masked. |
+| `camelbee.recorder.max-body-length` | `10000` | Characters of each body the recorder writes. `0` or less for no limit of its own. |
+| `camelbee.recorder.exclude-routes` | *(none)* | Comma-separated route ids whose flows are not recorded, such as a timer that runs every second. |
+| `camelbee.recorder.service-name`, `camelbee.recorder.service-version` | *(from the framework)* | The name and version in the recorded events. |
 
 Unlike every other `camelbee.*` switch, masking defaults to **on**. The others fail closed by
 staying off; this one fails closed by staying on.
@@ -348,7 +354,7 @@ user.roles.admin=admin
 ```
 
 **Turning the endpoints off entirely.** `camelbee.context-enabled = false` unregisters both the API
-and the UI on this runtime.
+and the UI. To leave out only the screens, use `camelbee.ui-enabled = false`.
 
 ## Accessing the Embedded UI
 

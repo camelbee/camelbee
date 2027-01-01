@@ -8,7 +8,7 @@ import java.util.UUID;
  */
 public final class TransactionId {
 
-  private static final ThreadLocal<UUID> TRANSACTION_ID = new ThreadLocal<>();
+  private static final ThreadLocal<String> TRANSACTION_ID = new ThreadLocal<>();
 
   private TransactionId() {
     throw new AssertionError("Utility class should not be instantiated");
@@ -20,6 +20,15 @@ public final class TransactionId {
    * @param transactionId the transaction ID to set
    */
   public static void set(UUID transactionId) {
+    set(transactionId == null ? null : transactionId.toString());
+  }
+
+  /**
+   * Sets the transaction ID for the current thread, in any format.
+   *
+   * @param transactionId the transaction ID to set
+   */
+  public static void set(String transactionId) {
     TRANSACTION_ID.set(transactionId);
   }
 
@@ -31,7 +40,6 @@ public final class TransactionId {
    */
   public static String get() {
     return Optional.ofNullable(TRANSACTION_ID.get())
-        .map(UUID::toString)
         .orElseThrow(() -> new IllegalStateException("No transaction ID set for current thread"));
   }
 

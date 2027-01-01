@@ -33,14 +33,20 @@ final class TutorialTool {
             + "request. Begin with what the service is for and who uses it. Then follow one request: where it comes "
             + "in, what each route does, which systems it calls, and what happens on an error. Give each step the "
             + "messageId of the real message, from get_flow. Without a recorded request, offer to send one with "
-            + "send_to_route, or go on without. Write for somebody who does not know the service: short, plain "
+            + "send_to_route, or go on without. When the project has tests, end with how it is tested, one step "
+            + "for each kind of test: what really runs, what is replaced by a mock, and how the test sees what "
+            + "arrived in the other systems. Show a short piece of a real test in code, and close with what no "
+            + "test checks. Follow the guide of the project for this when it has one. Write for somebody who does not know the service: short, plain "
             + "sentences without markdown, because the text can be read aloud. Say so when you are not sure. The "
-            + "user can ask about a step in the chat; tutorialStep on their screen tells which one they see.",
+            + "user can ask for the details of a step in the chat; tutorialStep on their screen tells which one they see.",
         Arguments.schema()
             .text(GuideSteps.TITLE, "the name of the service")
             .list(GuideSteps.STEPS, "1 to " + GuideSteps.MAX_STEPS + " steps, about 5 to 15 is best",
                 GuideSteps.schema("the explanation, a few sentences")
                     .number(GuideSteps.MESSAGE_ID, "a recorded message that shows it, from the steps of get_flow")
+                    .text(GuideSteps.CODE, "a piece of source from the project that is not a route, such as a test; needs "
+                        + "camelbee.code-enabled")
+                    .text(GuideSteps.CODE_TITLE, "the name of the file of code")
                     .build())
             .require(GuideSteps.TITLE, GuideSteps.STEPS).build(),
         false, arguments -> {

@@ -33,6 +33,7 @@ import org.camelbee.mcp.McpServer;
 import org.camelbee.mcp.RouteCode;
 import org.camelbee.mcp.UiLink;
 import org.camelbee.notifier.CamelBeeEventNotifier;
+import org.camelbee.recorder.EventRecorder;
 import org.camelbee.tracers.ExchangeCompletedEventTracer;
 import org.camelbee.tracers.ExchangeCreatedEventTracer;
 import org.camelbee.tracers.ExchangeSendingEventTracer;
@@ -145,6 +146,8 @@ public final class CamelBee {
     final TracerService tracerService = new TracerService(config.isLoggingEnabled(), config.isTracerEnabled(),
         config.getTracerMaxIdleTime(), createdTracer, sendingTracer, sentTracer, completedTracer, messageService,
         loggingService);
+    tracerService.setRecorder(EventRecorder.create(PropertyResolver.fromCamelContext(camelContext), camelContext,
+        routeContextService, "Standalone - Camel " + camelContext.getVersion()));
 
     // Both intercept strategies must be added before the routes are reified, which is why they live
     // here rather than beside setStreamCaching/setUseMDCLogging above - they need tracerService, which
@@ -186,6 +189,7 @@ public final class CamelBee {
                 new DebuggerAccess(camelContext, "Standalone - Camel " + camelContext.getVersion(), tracerService,
                     messageService, routeContextService, uiLink)),
             uiLink);
+        endpoints.setUiEnabled(config.isUiEnabled());
         camelContext.addStartupListener((context, alreadyStarted) -> endpoints.register(context));
       } else {
         LOGGER.warn("CamelBee endpoints not exposed: camel-platform-http-main is not on the classpath. "

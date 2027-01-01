@@ -75,10 +75,20 @@ public final class UiPaths {
     if (path == null || !path.equals(UI_PREFIX) && !path.startsWith(UI_PREFIX + "/")) {
       return false;
     }
-    if (API_PREFIXES.stream().anyMatch(path::startsWith)) {
+    if (isApi(path)) {
       return false;
     }
     return !lastSegment(path).contains(".");
+  }
+
+  /**
+   * Whether a path belongs to the REST API rather than to the screens.
+   *
+   * @param path the path within the application.
+   * @return true for the data, the login and the server for AI agents.
+   */
+  public static boolean isApi(String path) {
+    return API_PREFIXES.stream().anyMatch(path::startsWith);
   }
 
   /**

@@ -30,6 +30,7 @@ import jakarta.ws.rs.ext.Provider;
 import java.util.Set;
 import org.camelbee.debugger.controller.AuthController;
 import org.camelbee.mcp.McpController;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Asks for a token at the endpoint itself, as a second check after {@link CamelBeeAuthFilter}.
@@ -52,8 +53,15 @@ public class CamelBeeEndpointGuard implements ContainerRequestFilter {
   @Context
   HttpServerRequest httpRequest;
 
+  @ConfigProperty(name = "camelbee.context-enabled", defaultValue = "true")
+  boolean contextEnabled = true;
+
   @Override
   public void filter(ContainerRequestContext request) {
+    if (!contextEnabled && isCamelBee(resourceInfo.getResourceClass())) {
+      request.abortWith(Response.status(Response.Status.NOT_FOUND).build());
+      return;
+    }
     if (!isGuarded(resourceInfo.getResourceClass())) {
       return;
     }
@@ -84,9 +92,12 @@ public class CamelBeeEndpointGuard implements ContainerRequestFilter {
         && matched.endsWith(seen);
   }
 
+  private static boolean isCamelBee(Class<?> resource) {
+    return resource != null && GUARDED_PACKAGES.contains(resource.getPackageName());
+  }
+
   private static boolean isGuarded(Class<?> resource) {
-    return resource != null
-        && GUARDED_PACKAGES.contains(resource.getPackageName())
+    return isCamelBee(resource)
         && !AuthController.class.isAssignableFrom(resource)
         && !McpController.class.isAssignableFrom(resource);
   }

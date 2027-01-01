@@ -79,6 +79,17 @@ class ExchangeUtilsTest {
   }
 
   @Test
+  void getHeadersShouldLeaveOutTheServletObjects() {
+    Map<String, Object> headers = new HashMap<>();
+    headers.put("CamelHttpServletRequest", "POST http://localhost/orders?token=abc");
+    headers.put("CamelHttpServletResponse", new Object());
+    headers.put("CamelHttpMethod", "POST");
+    when(message.getHeaders()).thenReturn(headers);
+
+    assertEquals("CamelHttpMethod:POST\n", ExchangeUtils.getHeaders(exchange));
+  }
+
+  @Test
   void getHeadersShouldReturnEmptyStringForEmptyHeaders() {
     when(message.getHeaders()).thenReturn(new HashMap<>());
 

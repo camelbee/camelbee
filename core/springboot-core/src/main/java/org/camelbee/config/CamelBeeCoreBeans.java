@@ -28,6 +28,7 @@ import org.camelbee.mcp.DebuggerAccess;
 import org.camelbee.mcp.McpServer;
 import org.camelbee.mcp.RouteCode;
 import org.camelbee.mcp.UiLink;
+import org.camelbee.recorder.EventRecorder;
 import org.camelbee.security.AuthService;
 import org.camelbee.tracers.ExchangeCompletedEventTracer;
 import org.camelbee.tracers.ExchangeCreatedEventTracer;
@@ -129,6 +130,9 @@ public class CamelBeeCoreBeans {
    * @param completedTracer the completed-event tracer.
    * @param messageService  the message store.
    * @param loggingService  the structured logger.
+   * @param camelContext    the application.
+   * @param routes          its routes.
+   * @param environment     the settings of the application.
    * @return the tracer service.
    */
   @Bean
@@ -142,9 +146,15 @@ public class CamelBeeCoreBeans {
       ExchangeSentEventTracer sentTracer,
       ExchangeCompletedEventTracer completedTracer,
       MessageService messageService,
-      LoggingService loggingService) {
-    return new TracerService(loggingEnabled, tracerEnabled, tracerIdleTime, createdTracer,
+      LoggingService loggingService,
+      CamelContext camelContext,
+      RouteContextService routes,
+      Environment environment) {
+    final TracerService tracerService = new TracerService(loggingEnabled, tracerEnabled, tracerIdleTime, createdTracer,
         sendingTracer, sentTracer, completedTracer, messageService, loggingService);
+    tracerService.setRecorder(EventRecorder.create(key -> Optional.ofNullable(environment.getProperty(key)), camelContext, routes, "SpringBoot - "
+        + org.springframework.boot.SpringBootVersion.getVersion()));
+    return tracerService;
   }
 
   /**

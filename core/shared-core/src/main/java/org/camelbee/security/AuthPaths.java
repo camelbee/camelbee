@@ -93,7 +93,7 @@ public final class AuthPaths {
    * @param path            the path as the client sent it.
    * @param parametersFirst whether matrix parameters are dropped before decoding or after it.
    */
-  private static String canonicalize(String path, boolean parametersFirst) {
+  static String canonicalize(String path, boolean parametersFirst) {
     String current = path;
     for (int round = 0; round < MAX_DECODE_ROUNDS; round++) {
       final String decoded = percentDecode(parametersFirst ? removeMatrixParameters(current) : current);

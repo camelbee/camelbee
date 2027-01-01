@@ -23,7 +23,6 @@ import org.apache.camel.impl.engine.MDCUnitOfWork;
 import org.camelbee.constants.CamelBeeConstants;
 import org.camelbee.logging.model.RequestId;
 import org.camelbee.logging.model.TransactionId;
-import org.camelbee.utils.UuidResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,7 +41,8 @@ public class CamelBeeUnitOfWork extends MDCUnitOfWork {
    * @param exchange the Camel exchange
    */
   public CamelBeeUnitOfWork(Exchange exchange) {
-    super(exchange, exchange.getContext().getInflightRepository(), "", false, false);
+    // Camel reports the new exchange from within this call, so its ids have to be there before
+    super(withIds(exchange), exchange.getContext().getInflightRepository(), "", false, false);
 
     if (shouldSkipProcessing(exchange)) {
       return;
@@ -68,6 +68,28 @@ public class CamelBeeUnitOfWork extends MDCUnitOfWork {
     return false;
   }
 
+  /** Only as properties: the first traced message shows the headers as they were received. */
+  private static Exchange withIds(Exchange exchange) {
+    if (exchange.getProperty(ExchangePropertyKey.CORRELATION_ID) != null
+        || exchange.getProperty(CamelBeeConstants.MDC_UNITOFWORK_EXECUTED) != null) {
+      return exchange;
+    }
+    final String caller = received(exchange, LoggingAttribute.REQUEST_ID);
+    if (caller != null) {
+      exchange.setProperty(CamelBeeConstants.CALLER_REQUEST_ID, caller);
+    }
+    exchange.setProperty(CamelBeeConstants.REQUEST_ID, UUID.randomUUID().toString());
+
+    final String transactionId = received(exchange, LoggingAttribute.TRANSACTION_ID);
+    exchange.setProperty(CamelBeeConstants.TRANSACTION_ID,
+        transactionId != null ? transactionId : UUID.randomUUID().toString());
+    return exchange;
+  }
+
+  private static String received(Exchange exchange, LoggingAttribute id) {
+    return TransactionIds.clean(exchange.getMessage().getHeader(id.getAttributeName(), String.class));
+  }
+
   private void initializeIds(Exchange exchange) {
     clearContext();
     initializeRequestId(exchange);
@@ -81,31 +103,20 @@ public class CamelBeeUnitOfWork extends MDCUnitOfWork {
   }
 
   private void initializeRequestId(Exchange exchange) {
-    UUID requestId = UUID.randomUUID();
-    RequestId.set(requestId);
-    MdcContext.set(LoggingAttribute.REQUEST_ID, requestId.toString());
-    exchange.getMessage().setHeader(LoggingAttribute.REQUEST_ID.getAttributeName(), requestId.toString());
+    final String requestId = exchange.getProperty(CamelBeeConstants.REQUEST_ID, String.class);
+    RequestId.set(UUID.fromString(requestId));
+    MdcContext.set(LoggingAttribute.REQUEST_ID, requestId);
+    exchange.getMessage().setHeader(LoggingAttribute.REQUEST_ID.getAttributeName(), requestId);
     logger.trace("Initialized request ID: {}", requestId);
   }
 
   private void initializeTransactionId(Exchange exchange) {
-    String existingTxId = exchange.getMessage().getHeader(
-        LoggingAttribute.TRANSACTION_ID.getAttributeName(),
-        String.class
-    );
-
-    UUID transactionId = existingTxId != null
-        ? UuidResolver.resolveOrGenerate(existingTxId)
-        : UUID.randomUUID();
-
+    final String transactionId = exchange.getProperty(CamelBeeConstants.TRANSACTION_ID, String.class);
     TransactionId.set(transactionId);
-    MdcContext.set(LoggingAttribute.TRANSACTION_ID, transactionId.toString());
+    MdcContext.set(LoggingAttribute.TRANSACTION_ID, transactionId);
 
-    if (existingTxId == null) {
-      exchange.getMessage().setHeader(
-          LoggingAttribute.TRANSACTION_ID.getAttributeName(),
-          transactionId.toString()
-      );
+    if (received(exchange, LoggingAttribute.TRANSACTION_ID) == null) {
+      exchange.getMessage().setHeader(LoggingAttribute.TRANSACTION_ID.getAttributeName(), transactionId);
     }
 
     logger.trace("Initialized transaction ID: {}", transactionId);

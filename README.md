@@ -40,6 +40,7 @@ your laptop and in SIT, UAT or a pod in the cluster.
   - [Running CamelBee Outside Development](#running-camelbee-outside-development)
   - [All configuration properties](#all-configuration-properties)
   - [Securing the CamelBee Endpoints](#securing-the-camelbee-endpoints)
+  - [Recording to the Log](#recording-to-the-log)
   - [Debugging with an AI Agent](#debugging-with-an-ai-agent)
   - [Detailed Documentation](#detailed-documentation)
 - [License](#license)
@@ -863,7 +864,7 @@ started; nothing else has to be set. Same names on all runtimes — `camelbee.*`
 
 | Property | Default | What it does |
 |---|---|---|
-| `camelbee.context-enabled` | `false` | Serves the topology API and the embedded UI. Turn on to use CamelBee at all. |
+| `camelbee.context-enabled` | `false` | Serves everything under `/camelbee`: the UI, the REST API, the login and the access for AI agents. When `false`, all of it answers 404; logging, recording and metrics go on. On Quarkus it has to be `true` during the build; you can then still close it per environment with `CAMELBEE_CONTEXT_ENABLED=false`. |
 | `camelbee.notifier-enabled` | `true` | Event notifier behind message tracing and the waterfall. |
 | `camelbee.route-configurer-enabled` | `true` | Attaches the interceptors that record hops. |
 | `camelbee.tracer-enabled` | `false` | Enables the tracer at startup. Off by design — turn it on from the UI instead, no restart needed. |
@@ -877,6 +878,12 @@ started; nothing else has to be set. Same names on all runtimes — `camelbee.*`
 | `camelbee.mcp.trigger-enabled` | `false` | Lets an agent also send test messages to `direct:` and `seda:` routes. What the route does really happens, so only use this for development and test. |
 | `camelbee.code-enabled` | `false` | Shows the code and settings of a route in the UI, with a button on every box of the diagram. Needs the login. |
 | `camelbee.voice-enabled` | `true` | Offers the microphone and "Read answers aloud" in the chat with an AI agent. Each user still has to switch them on. `false` removes both for everybody. |
+| `camelbee.ui-enabled` | `true` | Set `false` to leave out the screens (404). The data, the login and the access for AI agents stay. |
+| `camelbee.recorder.enabled` | `false` | Writes every step to the log, also when nobody is tracing, so that a problem can be looked at later. See [Recording to the Log](#recording-to-the-log). |
+| `camelbee.recorder.bodies` | `false` | Also writes bodies and headers, masked. |
+| `camelbee.recorder.max-body-length` | `10000` | Characters of each body the recorder writes. `0` or less for no limit of its own. |
+| `camelbee.recorder.exclude-routes` | *(none)* | Comma-separated route ids whose flows are not recorded, such as a timer that runs every second. |
+| `camelbee.recorder.service-name`, `camelbee.recorder.service-version` | *(from the framework)* | The name and version in the recorded events. |
 | `camelbee.masking-enabled` | `true` | Redacts sensitive values out of traced headers, bodies and exception texts at the point of capture. |
 | `camelbee.masked-keys` | *(19 built-in keys)* | Comma-separated list that **replaces** the built-in one, rather than adding to it: `password, passwd, secret, token, authorization, auth, apikey, accesskey, privatekey, credential, creditcard, cardnumber, cardno, cvv, cvc, iban, ssn, pin, otp`. A key is matched whole-word and separator-insensitively, so `apikey` covers `X-Api-Key`, `api_key` and `apiKey`, and `userPassword` is caught by `password` - but `shipping` is not caught by `pin`. |
 | `camelbee.auth-enabled` | `true` | Requires a login for the UI and REST API. Leave on outside a laptop. |
@@ -957,6 +964,29 @@ altogether, is in the **Securing the CamelBee endpoints** section of your core R
 [Spring Boot](https://github.com/camelbee/camelbee/blob/main/core/springboot-core/README.md#securing-the-camelbee-endpoints) ·
 [Standalone](https://github.com/camelbee/camelbee/blob/main/core/standalone-core/README.md#securing-the-camelbee-endpoints)
 
+### Recording to the Log
+
+The tracer keeps messages in memory, and only while somebody is looking. For a problem that a tester
+reports an hour later, switch on the recorder in SIT and UAT:
+
+```yaml
+camelbee:
+  recorder:
+    enabled: true
+    bodies: true      # optional: bodies and headers too, masked
+```
+
+- Every step becomes a log line that starts with `camelbee-event`, followed by JSON, from the logger
+  `org.camelbee.recorder`. That logger has to be on `INFO`; CamelBee warns at the start when it is not.
+- The route diagram is written with the first event, and again once a day.
+- A line stays below 12 KB. Longer messages go on in the next lines.
+- It works with everything under `/camelbee` closed (`camelbee.context-enabled=false`).
+- Masking is the same as for the tracer, and as with every mask it is best effort. Think about who can
+  read your logs, and how long they are kept, before you switch on `bodies`. Not meant for production.
+
+**Transaction ids** keep the format they have: a received `transactionId` header can be a UUID of any
+version, `ORDER-4711` or a trace id, up to 128 characters. Without one, CamelBee makes a UUID.
+
 ### Debugging with an AI Agent
 
 CamelBee can act as an MCP server, so that an AI agent can use the debugger of a running application.
@@ -1033,6 +1063,18 @@ failing code and the cause. Everything is off by default, so you decide per envi
 - Only with test data. What the agent reads goes to the company behind its AI model, and masking only hides the fields it knows.
   Ask in your company whether that is allowed.
 - Check out the version of the source code that runs there, or the agent explains the wrong code.
+
+**What the agent explains in a tutorial** comes from your project. CamelBee tells it how to build a tutorial: what the
+service is for, one request from start to end, and how it is tested. Projects from the generator or archetype also have a
+guide about their own tests. In any other project the agent works with what it finds, so add your own guide to `CLAUDE.md`
+or `AGENTS.md` when you want more, for example:
+
+```markdown
+## When you explain this service
+- Start with docs/architecture.md.
+- Unit tests: `*Test`, backends are replaced with AdviceWith. Integration tests: `*IT`, with Testcontainers.
+- Mention what is not tested: the nightly batch.
+```
 
 **To chat from the UI** with Claude Code and the files above, just write: it answers by itself. Tell another agent once:
 "listen to CamelBee". From then on you can write in the

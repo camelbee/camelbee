@@ -45,14 +45,21 @@ public class CamelBeeAuthFilter extends OncePerRequestFilter {
   /** Origins other than the application's own whose pages may call the API. None by default. */
   private final Set<String> corsOrigins;
 
+  private final OpenPaths openPaths;
+
   /**
    * Constructor.
    *
-   * @param authService the token logic.
-   * @param corsOrigins the allowed origins, comma-separated.
+   * @param authService    the token logic.
+   * @param corsOrigins    the allowed origins, comma-separated.
+   * @param contextEnabled whether there is anything under {@code /camelbee}.
+   * @param uiEnabled      whether the screens are there.
    */
-  public CamelBeeAuthFilter(AuthService authService, @Value("${camelbee.cors.origins:}") Set<String> corsOrigins) {
+  public CamelBeeAuthFilter(AuthService authService, @Value("${camelbee.cors.origins:}") Set<String> corsOrigins,
+      @Value("${camelbee.context-enabled:false}") boolean contextEnabled,
+      @Value("${camelbee.ui-enabled:true}") boolean uiEnabled) {
     this.authService = authService;
+    this.openPaths = new OpenPaths(contextEnabled, uiEnabled);
     this.corsOrigins = corsOrigins;
   }
 
@@ -85,6 +92,11 @@ public class CamelBeeAuthFilter extends OncePerRequestFilter {
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
       FilterChain chain) throws ServletException, IOException {
+
+    if (openPaths.isClosed(request.getRequestURI(), request.getContextPath())) {
+      response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+      return;
+    }
 
     if (answerCors(request, response)) {
       return;

@@ -649,6 +649,15 @@ class ToolsTest {
     }
 
     @Test
+    void aStepCanShowATest() {
+      call("start_tutorial", "{'title':'x','steps':[{'title':'Unit tests','text':'Without backends.',"
+          + "'code':'weaveById','codeTitle':'OrderTest.java'},{'title':'a','text':'b','codeTitle':'no code'}]}");
+      final List<JsonObject> steps = list((JsonObject) link("{'tab':'a'}").get("tutorial"), "steps");
+      assertThat(steps.get(0)).containsEntry("code", "weaveById").containsEntry("codeTitle", "OrderTest.java");
+      assertThat(steps.get(1)).doesNotContainKeys("code", "codeTitle");
+    }
+
+    @Test
     void theAgentKnowsAndChoosesTheStep() {
       assertThat(error("show_in_ui", "{'what':'tutorial'}")).contains("start_tutorial");
       assertThat(error("start_tutorial", "{'title':'x','steps':[{'title':'a','text':'b','messageId':99}]}"))

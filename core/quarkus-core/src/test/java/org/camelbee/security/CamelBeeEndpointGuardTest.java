@@ -48,10 +48,12 @@ class CamelBeeEndpointGuardTest {
   private final ContainerRequestContext request = mock(ContainerRequestContext.class);
 
   private String seenPath = "/camelbee/routes";
+  private boolean contextEnabled = true;
 
   private void call(AuthService auth, Class<?> resource, String authorization) {
     CamelBeeEndpointGuard guard = new CamelBeeEndpointGuard();
     guard.authService = auth;
+    guard.contextEnabled = contextEnabled;
     guard.resourceInfo = mock(ResourceInfo.class);
     doReturn(resource).when(guard.resourceInfo).getResourceClass();
     when(request.getHeaderString("Authorization")).thenReturn(authorization);
@@ -85,6 +87,27 @@ class CamelBeeEndpointGuardTest {
     ArgumentCaptor<Response> response = ArgumentCaptor.forClass(Response.class);
     verify(request).abortWith(response.capture());
     assertThat(response.getValue().getStatus()).isEqualTo(400);
+  }
+
+  @ParameterizedTest
+  @ValueSource(classes = {ContextController.class, TracerController.class, UiLinkController.class, AuthController.class,
+      McpController.class})
+  @DisplayName("every endpoint of CamelBee can be closed when the application starts")
+  void closesEveryEndpoint(Class<?> resource) {
+    contextEnabled = false;
+    call(authService, resource, "Bearer " + authService.issueToken());
+
+    ArgumentCaptor<Response> response = ArgumentCaptor.forClass(Response.class);
+    verify(request).abortWith(response.capture());
+    assertThat(response.getValue().getStatus()).isEqualTo(404);
+  }
+
+  @Test
+  @DisplayName("closing CamelBee leaves the endpoints of the application alone")
+  void leavesApplicationOpen() {
+    contextEnabled = false;
+    call(authService, String.class, null);
+    verify(request, never()).abortWith(any());
   }
 
   @Test

@@ -349,7 +349,9 @@ step by step". It starts with what the service is for, and then follows one requ
   message, when the agent has them. Turn tracing on and send a request first to get real messages.
 - **Read aloud** reads each step to you. With **Go on by itself** the next step opens three seconds after the reading.
   It waits while you write or say something in the chat, and until the answer is there.
-- Ask in the chat about the step you are on: the agent knows which one it is.
+- **The tests** come last, when your project has them: what each kind of test really runs, what it replaces by a mock, with
+  a piece of a real test next to it, and what no test checks.
+- Ask in the chat about the step you are on, also for more details: the agent knows which one it is.
 - The last step names the routes that were not explained. CamelBee finds these itself.
 
 The explanation comes from an AI and can be wrong. A tutorial is not a review.

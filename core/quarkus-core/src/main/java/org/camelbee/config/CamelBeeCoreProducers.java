@@ -27,6 +27,7 @@ import org.camelbee.mcp.DebuggerAccess;
 import org.camelbee.mcp.McpServer;
 import org.camelbee.mcp.RouteCode;
 import org.camelbee.mcp.UiLink;
+import org.camelbee.recorder.EventRecorder;
 import org.camelbee.security.AuthService;
 import org.camelbee.tracers.ExchangeCompletedEventTracer;
 import org.camelbee.tracers.ExchangeCreatedEventTracer;
@@ -121,6 +122,9 @@ public class CamelBeeCoreProducers {
    * @param completedTracer the completed-event tracer.
    * @param messageService  the message store.
    * @param loggingService  the structured logger.
+   * @param camelContext    the application.
+   * @param routes          its routes.
+   * @param config          the settings of the application.
    * @return the tracer service.
    */
   @Produces
@@ -135,9 +139,15 @@ public class CamelBeeCoreProducers {
       ExchangeSentEventTracer sentTracer,
       ExchangeCompletedEventTracer completedTracer,
       MessageService messageService,
-      LoggingService loggingService) {
-    return new TracerService(loggingEnabled, tracerEnabled, tracerIdleTime, createdTracer,
+      LoggingService loggingService,
+      CamelContext camelContext,
+      RouteContextService routes,
+      Config config) {
+    final TracerService tracerService = new TracerService(loggingEnabled, tracerEnabled, tracerIdleTime, createdTracer,
         sendingTracer, sentTracer, completedTracer, messageService, loggingService);
+    tracerService.setRecorder(EventRecorder.create(key -> config.getOptionalValue(key, String.class), camelContext, routes, "Quarkus - "
+        + io.quarkus.runtime.Quarkus.class.getPackage().getImplementationVersion()));
+    return tracerService;
   }
 
   /**

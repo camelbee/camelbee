@@ -30,6 +30,7 @@ import org.apache.camel.spi.CamelEvent.ExchangeSentEvent;
 import org.camelbee.debugger.model.exchange.Message;
 import org.camelbee.debugger.service.MessageService;
 import org.camelbee.logging.LoggingService;
+import org.camelbee.recorder.EventRecorder;
 
 /**
  * CamelBee Tracer Service collects request/responses of Camel Components.
@@ -49,6 +50,9 @@ public class TracerService {
 
   private final MessageService messageService;
   private final LoggingService loggingService;
+
+  /** Null unless it is switched on. Not part of the constructor, so existing wiring is untouched. */
+  private volatile EventRecorder recorder;
 
   private AtomicBoolean tracingActivated = new AtomicBoolean(false);
 
@@ -84,15 +88,24 @@ public class TracerService {
   }
 
   /**
-   * Whether anything would be done with a traced event right now - either structured logging or
-   * UI tracing. {@link NodeIdInterceptStrategy} and {@link PollInterceptStrategy} check this before
+   * Whether anything would be done with a traced event right now - structured logging, the
+   * recorder or UI tracing. {@link NodeIdInterceptStrategy} and {@link PollInterceptStrategy} check this before
    * doing any per-exchange work (property reads/writes, reading the body as a string), since none of
-   * it is consumed when both are off.
+   * it is consumed when all are off.
    *
    * @return boolean true if logging or tracing would use a traced event.
    */
   public boolean isActive() {
-    return loggingEnabled || (tracerEnabled && isTracingActivated());
+    return loggingEnabled || recorder != null || (tracerEnabled && isTracingActivated());
+  }
+
+  /**
+   * Writes every step to the log from now on, whether or not somebody is tracing.
+   *
+   * @param recorder the recorder, or null to stop.
+   */
+  public void setRecorder(EventRecorder recorder) {
+    this.recorder = recorder;
   }
 
   /** Whether tracing can be turned on at all in this application. */
@@ -101,7 +114,7 @@ public class TracerService {
   }
 
   private boolean isDirectEndpointWithoutTracing(String endpointUri) {
-    return !(tracerEnabled && isTracingActivated()) && endpointUri.startsWith(DIRECT);
+    return recorder == null && !(tracerEnabled && isTracingActivated()) && endpointUri.startsWith(DIRECT);
   }
 
   /**
@@ -117,13 +130,7 @@ public class TracerService {
 
     Message message = exchangeCreatedEventTracer.traceEvent(exchangeCreatedEvent);
 
-    if (loggingEnabled) {
-      loggingService.logMessage(message, "Request received:", false);
-    }
-
-    if (tracerEnabled && isTracingActivated()) {
-      messageService.addMessage(message);
-    }
+    handle(exchangeCreatedEvent.getExchange(), message, "Request received:");
 
   }
 
@@ -144,13 +151,7 @@ public class TracerService {
 
     Message message = exchangeSendingEventTracer.traceEvent(exchangeSendingEvent);
 
-    if (loggingEnabled) {
-      loggingService.logMessage(message, "Request sent:", false);
-    }
-
-    if (tracerEnabled && isTracingActivated()) {
-      messageService.addMessage(message);
-    }
+    handle(exchangeSendingEvent.getExchange(), message, "Request sent:");
 
   }
 
@@ -171,13 +172,7 @@ public class TracerService {
 
     Message message = exchangeSentEventTracer.traceEvent(exchangeSentEvent);
 
-    if (loggingEnabled) {
-      loggingService.logMessage(message, "Response received:", false);
-    }
-
-    if (tracerEnabled && isTracingActivated()) {
-      messageService.addMessage(message);
-    }
+    handle(exchangeSentEvent.getExchange(), message, "Response received:");
 
   }
 
@@ -194,13 +189,7 @@ public class TracerService {
 
     Message message = exchangeCompletedEventTracer.traceEvent(exchangeCompletedEvent);
 
-    if (loggingEnabled) {
-      loggingService.logMessage(message, "Response completed:", false);
-    }
-
-    if (tracerEnabled && isTracingActivated()) {
-      messageService.addMessage(message);
-    }
+    handle(exchangeCompletedEvent.getExchange(), message, "Response completed:");
 
   }
 
@@ -218,13 +207,7 @@ public class TracerService {
 
     Message message = exchangeCompletedEventTracer.traceEvent(exchangeFailedEvent);
 
-    if (loggingEnabled) {
-      loggingService.logMessage(message, "Response failed:", false);
-    }
-
-    if (tracerEnabled && isTracingActivated()) {
-      messageService.addMessage(message);
-    }
+    handle(exchangeFailedEvent.getExchange(), message, "Response failed:");
 
   }
 
@@ -248,12 +231,21 @@ public class TracerService {
     List<Message> messages = pollEventTracer.traceEvent(exchange, nodeId, callerRoute, requestBody,
         timeTaken);
 
+    messages.forEach(message -> handle(exchange, message, "Polled:"));
+  }
+
+  private void handle(Exchange exchange, Message message, String logMessage) {
+    final EventRecorder current = recorder;
+    if (current != null) {
+      current.record(exchange, message);
+    }
+
     if (loggingEnabled) {
-      messages.forEach(message -> loggingService.logMessage(message, "Polled:", false));
+      loggingService.logMessage(message, logMessage, false);
     }
 
     if (tracerEnabled && isTracingActivated()) {
-      messages.forEach(messageService::addMessage);
+      messageService.addMessage(message);
     }
   }
 

@@ -83,6 +83,29 @@ class CamelBeeUnitOfWorkTest {
   }
 
   @Test
+  void transactionIdInAnotherFormat_isPreserved() {
+    Exchange exchange = exchange();
+    exchange.getMessage().setHeader(txHeader(), "ORDER-4711");
+
+    new CamelBeeUnitOfWork(exchange);
+
+    assertThat(exchange.getMessage().getHeader(txHeader(), String.class)).isEqualTo("ORDER-4711");
+    assertThat(TransactionId.get()).isEqualTo("ORDER-4711");
+    assertThat(MdcContext.get(LoggingAttribute.TRANSACTION_ID)).isEqualTo("ORDER-4711");
+  }
+
+  @Test
+  void requestIdOfTheCaller_isKeptNextToTheNewOne() {
+    Exchange exchange = exchange();
+    exchange.getMessage().setHeader(reqHeader(), "caller-1");
+
+    new CamelBeeUnitOfWork(exchange);
+
+    assertThat(exchange.getProperty(CamelBeeConstants.CALLER_REQUEST_ID)).isEqualTo("caller-1");
+    assertThat(exchange.getMessage().getHeader(reqHeader(), String.class)).isNotEqualTo("caller-1");
+  }
+
+  @Test
   void subMessageWithCorrelationId_isSkipped() {
     Exchange exchange = exchange();
     exchange.setProperty(ExchangePropertyKey.CORRELATION_ID, "corr-1");

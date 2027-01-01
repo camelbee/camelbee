@@ -200,13 +200,15 @@ test.describe('working together with an AI agent', () => {
       title: 'Sample',
       steps: [
         { title: 'What it is for', text: 'It shows musicians.' },
-        { title: 'It starts here', text: 'The timer begins.', routeId: 'timerRoute', messageId: steps[1]!.requestMessageId },
+        { title: 'It starts here', text: 'The timer begins.', routeId: 'timerRoute', messageId: steps[1]!.requestMessageId,
+          code: 'a.weaveAddLast().to("mock:capture")', codeTitle: 'TimerRouteTest.java' },
       ],
     });
     const panel = page.getByTestId('tutorial-panel');
     await expect(panel.getByRole('heading')).toHaveText('What it is for');
     await panel.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByTestId('code-panel')).toContainText('{{camelbee.sample.timer-period}}');
+    await expect(panel.getByTestId('tutorial-code')).toContainText('weaveAddLast');
     await expect(panel.getByTestId('tutorial-end')).toContainText('not explained');
     await expect.poll(async () => {
       const { screen } = (await agent(request, 'get_ui_selection')) as { screen: { tutorialStep?: number } };

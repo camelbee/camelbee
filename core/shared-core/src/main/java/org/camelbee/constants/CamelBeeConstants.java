@@ -43,6 +43,15 @@ public final class CamelBeeConstants {
 
   public static final String MDC_UNITOFWORK_EXECUTED = "camelbee-unitofwork-executed";
 
+  /** The transaction id CamelBee started the exchange with; the header can change in the routes. */
+  public static final String TRANSACTION_ID = "camelbee-transaction-id";
+
+  /** The id CamelBee gave this request. */
+  public static final String REQUEST_ID = "camelbee-request-id";
+
+  /** The request id that was received: the id the calling CamelBee application gave its own request. */
+  public static final String CALLER_REQUEST_ID = "camelbee-caller-request-id";
+
   public static final String DIRECT = "direct";
 
   public static final String LAST_DIRECT_ROUTE = "camelbee-last-direct-route";

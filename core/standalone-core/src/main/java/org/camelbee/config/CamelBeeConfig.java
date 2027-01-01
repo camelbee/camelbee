@@ -51,6 +51,7 @@ public final class CamelBeeConfig {
   private final boolean mcpTriggerEnabled;
   private final boolean codeEnabled;
   private final boolean voiceEnabled;
+  private final boolean uiEnabled;
 
   @SuppressWarnings("java:S107")
   private CamelBeeConfig(boolean contextEnabled, boolean tracerEnabled, boolean loggingEnabled,
@@ -60,7 +61,7 @@ public final class CamelBeeConfig {
       int tracerMaxBodyLength,
       boolean authEnabled, String authUsername, String authPassword, long authSessionTimeout,
       String corsAllowedOrigin, boolean mcpEnabled, String mcpToken, boolean mcpTriggerEnabled,
-      boolean codeEnabled, boolean voiceEnabled) {
+      boolean codeEnabled, boolean voiceEnabled, boolean uiEnabled) {
     this.contextEnabled = contextEnabled;
     this.tracerEnabled = tracerEnabled;
     this.loggingEnabled = loggingEnabled;
@@ -84,6 +85,7 @@ public final class CamelBeeConfig {
     this.mcpTriggerEnabled = mcpTriggerEnabled;
     this.codeEnabled = codeEnabled;
     this.voiceEnabled = voiceEnabled;
+    this.uiEnabled = uiEnabled;
   }
 
   /**
@@ -132,7 +134,8 @@ public final class CamelBeeConfig {
         resolveBoolean(camelContext, "camelbee.mcp.trigger-enabled", false),
         resolveBoolean(camelContext, "camelbee.code-enabled", false),
         // Only offers it: each user still has to switch it on in the browser.
-        resolveBoolean(camelContext, "camelbee.voice-enabled", true));
+        resolveBoolean(camelContext, "camelbee.voice-enabled", true),
+        resolveBoolean(camelContext, "camelbee.ui-enabled", true));
   }
 
   private static String resolveString(CamelContext camelContext, String key, String defaultValue) {
@@ -217,6 +220,11 @@ public final class CamelBeeConfig {
   /** Whether the chat of the UI offers the microphone and reading aloud. */
   public boolean isVoiceEnabled() {
     return voiceEnabled;
+  }
+
+  /** Whether the screens are served; the REST API does not depend on it. */
+  public boolean isUiEnabled() {
+    return uiEnabled;
   }
 
   public boolean isMcpEnabled() {

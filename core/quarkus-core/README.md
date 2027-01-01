@@ -263,6 +263,12 @@ sensitive is stored and filtered later.
 | `camelbee.mcp.trigger-enabled` | `false` | Lets an agent also send test messages to `direct:` and `seda:` routes. What the route does really happens, so only use this for development and test. |
 | `camelbee.code-enabled` | `false` | Shows the code and settings of a route in the UI, with a button on every box of the diagram. Needs the login. |
 | `camelbee.voice-enabled` | `true` | Offers the microphone and "Read answers aloud" in the chat with an AI agent. Each user still has to switch them on. `false` removes both for everybody. |
+| `camelbee.ui-enabled` | `true` | Set `false` to leave out the screens (404). The data, the login and the access for AI agents stay. |
+| `camelbee.recorder.enabled` | `false` | Writes every step to the log, also when nobody is tracing, so that a problem can be looked at later. See [Recording to the Log](https://github.com/camelbee/camelbee/blob/main/README.md#recording-to-the-log). |
+| `camelbee.recorder.bodies` | `false` | Also writes bodies and headers, masked. |
+| `camelbee.recorder.max-body-length` | `10000` | Characters of each body the recorder writes. `0` or less for no limit of its own. |
+| `camelbee.recorder.exclude-routes` | *(none)* | Comma-separated route ids whose flows are not recorded, such as a timer that runs every second. |
+| `camelbee.recorder.service-name`, `camelbee.recorder.service-version` | *(from the framework)* | The name and version in the recorded events. |
 
 Unlike every other `camelbee.*` switch, masking defaults to **on**. The others fail closed by
 staying off; this one fails closed by staying on.
@@ -405,12 +411,11 @@ Note that the embedded UI signs in with CamelBee's own login form; a token-based
 API clients, and browser access needs a scheme the browser can satisfy itself, such as an OIDC
 redirect flow.
 
-**Turning the endpoints off entirely.** Build the production artifact with
-`camelbee.context-enabled=false`. Both that and `camelbee.tracer-enabled` are **build-time**
-properties on Quarkus (`@IfBuildProperty`), so changing them requires a rebuild, not a restart. This
-removes the **API only** — the UI's static assets ship inside the core jar and are served by Quarkus'
-static resource handling independently. To remove those too, leave the CamelBee dependency out of
-the production build, or block the path at the edge.
+**Turning the endpoints off entirely.** With `camelbee.context-enabled=false` everything under
+`/camelbee` answers 404, the UI included. Set it during the build, and the endpoints are not in the
+application at all; or build with `true` and close it per environment when the application starts, with
+`CAMELBEE_CONTEXT_ENABLED=false`. It does not work the other way round: what was not built in cannot
+be opened later. To leave out only the screens, use `camelbee.ui-enabled=false`.
 
 ## Accessing the Embedded UI
 

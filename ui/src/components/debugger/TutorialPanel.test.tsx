@@ -19,7 +19,7 @@ const tutorial: Tutorial = {
       title: 'An order comes in', text: 'It checks the order.', routeId: 'orderRoute', designDocument: 'HLD 2', designText: 'Check first.',
       message: { id: 12, type: 'REQUEST', endpoint: 'direct:store', body: '{"id":4711}' },
     },
-    { title: 'The end', text: 'It answers.', routeId: 'storeRoute' },
+    { title: 'The end', text: 'It answers.', routeId: 'storeRoute', code: 'weaveById("store")', codeTitle: 'OrderTest.java' },
   ],
   notExplained: ['retryRoute'],
 };
@@ -44,6 +44,7 @@ describe('TutorialPanel', () => {
   it('explains step by step, with the route, the design and a real message', () => {
     renderWithProviders(<TutorialPanel />);
     expect(screen.getByText('It stores <b>orders</b>.')).toBeInTheDocument();
+    expect(screen.queryByTestId('tutorial-code')).toBeNull();
     expect(store().codeTarget).toBeNull();
     expect(screen.getByText('Previous')).toBeDisabled();
     // there is no voice in this browser
@@ -62,6 +63,7 @@ describe('TutorialPanel', () => {
     renderWithProviders(<TutorialPanel />);
     act(() => store().openTutorialStep(2));
     expect(screen.getByTestId('tutorial-end')).toHaveTextContent('not explained: retryRoute');
+    expect(screen.getByTestId('tutorial-code')).toHaveTextContent('OrderTest.java (as sent by the agent)weaveById("store")');
     expect(screen.queryByText('Looks good')).toBeNull();
     fireEvent.click(screen.getByText('Go to the review'));
     expect(store()).toMatchObject({ reviewOpen: true, tutorialOpen: false });

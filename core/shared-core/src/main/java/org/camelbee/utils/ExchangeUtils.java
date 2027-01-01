@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import org.apache.camel.Exchange;
 import org.apache.camel.StreamCache;
 import org.apache.commons.lang3.StringUtils;
@@ -40,6 +41,12 @@ public class ExchangeUtils {
 
   /** Stand-in recorded instead of a body when body capture is switched off. */
   public static final String BODY_NOT_CAPTURED = "[body not captured]";
+
+  /**
+   * Headers in which the servlet component passes on its own Java objects. Their text says nothing about the
+   * message, and it contains the whole request address, where a value is not masked by its name.
+   */
+  private static final Set<String> SERVLET_OBJECTS = Set.of("CamelHttpServletRequest", "CamelHttpServletResponse");
 
   /** Characters of a body kept in a traced message unless the application configures its own cap. */
   public static final int DEFAULT_MAX_BODY_LENGTH = 100_000;
@@ -129,11 +136,15 @@ public class ExchangeUtils {
 
     var headers = new StringBuilder();
     // masked by key, which is exact - the name is known here, so nothing is being guessed
-    headerMap.forEach((p, q) -> headers
-        .append(p)
-        .append(":")
-        .append(masker.isSensitiveKey(String.valueOf(p)) ? Masker.MASK : q)
-        .append("\n"));
+    headerMap.forEach((p, q) -> {
+      if (!SERVLET_OBJECTS.contains(p)) {
+        headers
+            .append(p)
+            .append(":")
+            .append(masker.isSensitiveKey(String.valueOf(p)) ? Masker.MASK : q)
+            .append("\n");
+      }
+    });
     return headers.toString();
   }
 

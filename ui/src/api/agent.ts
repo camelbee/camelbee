@@ -91,6 +91,9 @@ export interface GuideStep {
 
 /** A step of the tutorial, with a copy of a recorded message. */
 export interface TutorialStep extends GuideStep {
+  /** A piece of source that is not a route, such as a test. */
+  code?: string;
+  codeTitle?: string;
   message?: { id: number; type: string; endpoint?: string | null; body?: string | null; exception?: string | null };
 }
 

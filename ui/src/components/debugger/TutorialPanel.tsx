@@ -10,7 +10,7 @@ import { Design, MAIN, OTHER, useShowStep } from './guideParts';
 /** Between two steps that follow each other by themselves: time to look, or to say something. */
 export const PAUSE_MS = 3000;
 
-const START = 'Please explain this service to me step by step with start_tutorial.';
+const START = 'Please explain this service to me step by step with start_tutorial, and then how it is tested.';
 
 /** Explains the service step by step, as an agent prepared it. */
 export function TutorialPanel() {
@@ -66,7 +66,7 @@ function Begin() {
     <div className="space-y-3 p-3">
       <p>
         Your AI agent can explain what this service does, step by step: from the request that comes in to the systems it
-        calls, with the code and real messages next to it.
+        calls, with the code and real messages next to it. Then it explains how the service is tested.
       </p>
       <button
         disabled={!active}
@@ -149,6 +149,15 @@ function Step({ step, index, count, notExplained, goOn, setGoOn }: {
         </div>
 
         <Design step={step} />
+
+        {step.code && (
+          <figure data-testid="tutorial-code" className="space-y-1">
+            <figcaption className="break-all text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+              {step.codeTitle ?? 'Source'} (as sent by the agent)
+            </figcaption>
+            <pre className={`${CODE_CLASS} max-h-72`}>{step.code}</pre>
+          </figure>
+        )}
 
         {step.message && (
           <div data-testid="tutorial-message" className="space-y-1">

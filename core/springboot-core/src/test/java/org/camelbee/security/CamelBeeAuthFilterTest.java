@@ -56,7 +56,7 @@ class CamelBeeAuthFilterTest {
   @BeforeEach
   void setUp() {
     authService = new AuthService(true, "camelbee", "s3cret", 120_000);
-    filter = new CamelBeeAuthFilter(authService, Set.of());
+    filter = new CamelBeeAuthFilter(authService, Set.of(), true, true);
     response = new MockHttpServletResponse();
   }
 
@@ -125,7 +125,7 @@ class CamelBeeAuthFilterTest {
   @Test
   @DisplayName("with authentication off the filter is transparent")
   void disabledFilterIsTransparent() throws Exception {
-    CamelBeeAuthFilter open = new CamelBeeAuthFilter(AuthService.disabled(), Set.of());
+    CamelBeeAuthFilter open = new CamelBeeAuthFilter(AuthService.disabled(), Set.of(), true, true);
     when(request.getRequestURI()).thenReturn("/camelbee/routes");
 
     open.doFilterInternal(request, response, chain);

@@ -21,7 +21,10 @@ import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+import org.camelbee.debugger.controller.ContextController;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Guards the CamelBee endpoints on Quarkus.
@@ -48,6 +51,22 @@ public class CamelBeeAuthFilter {
   @Inject
   AuthService authService;
 
+  /** There only when the application was built with {@code camelbee.context-enabled=true}. */
+  @Inject
+  Instance<ContextController> endpoints;
+
+  /** Can close at the start what was built in. True when missing: Camel K sets it for the build only. */
+  @ConfigProperty(name = "camelbee.context-enabled", defaultValue = "true")
+  boolean contextEnabled;
+
+  @ConfigProperty(name = "camelbee.ui-enabled", defaultValue = "true")
+  boolean uiEnabled;
+
+  @ConfigProperty(name = "quarkus.http.root-path", defaultValue = "/")
+  String rootPath;
+
+  OpenPaths openPaths = OpenPaths.ALL;
+
   /**
    * Registers the guard.
    *
@@ -56,6 +75,7 @@ public class CamelBeeAuthFilter {
   public void register(@Observes Filters filters) {
     // Creates the service now: deriving its key is slow, and the first request runs on the event loop.
     authService.isEnabled();
+    openPaths = new OpenPaths(contextEnabled && endpoints.isResolvable(), uiEnabled);
     filters.register(this::filter, PRIORITY);
   }
 
@@ -70,6 +90,10 @@ public class CamelBeeAuthFilter {
   }
 
   void filter(RoutingContext ctx) {
+    if (openPaths.isClosed(ctx.request().path(), rootPath)) {
+      ctx.response().setStatusCode(404).end();
+      return;
+    }
     if (!authService.isEnabled() || !needsToken(ctx.request())) {
       ctx.next();
       return;

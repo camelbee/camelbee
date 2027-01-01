@@ -313,7 +313,7 @@ final class UiTools {
     return value;
   }
 
-  private static void checkCodeEnabled(DebuggerAccess debugger) {
+  static void checkCodeEnabled(DebuggerAccess debugger) {
     if (debugger.ui().routeCode() == null) {
       throw new IllegalArgumentException("This is switched off. It needs camelbee.code-enabled=true and "
           + "camelbee.auth-enabled=true in the application.");

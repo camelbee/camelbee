@@ -83,6 +83,26 @@ public class Message {
   @SuppressWarnings("java:S107")
   public Message(String exchangeId, MessageEventType exchangeEventType, String messageBody, String headers, String routeId, String endpoint,
       String endpointId, MessageType messageType, String exception, long timeTaken) {
+    this(exchangeId, exchangeEventType, messageBody, headers, routeId, endpoint, endpointId, messageType, exception, timeTaken,
+        System.currentTimeMillis());
+  }
+
+  /**
+   * Message Constructor, for a message of the past that is read back.
+   *
+   * @param exchangeId  The exchangeId.
+   * @param messageBody The messageBody.
+   * @param headers     The headers.
+   * @param routeId     The routeId.
+   * @param endpoint    The endpoint.
+   * @param messageType The messageType.
+   * @param exception   The exception.
+   * @param timeTaken   Elapsed time in milliseconds, or 0.
+   * @param time        When it happened, in milliseconds since 1970.
+   */
+  @SuppressWarnings("java:S107")
+  public Message(String exchangeId, MessageEventType exchangeEventType, String messageBody, String headers, String routeId, String endpoint,
+      String endpointId, MessageType messageType, String exception, long timeTaken, long time) {
     this.exchangeId = exchangeId;
     this.exchangeEventType = exchangeEventType;
     this.messageBody = messageBody;
@@ -104,7 +124,7 @@ public class Message {
     this.messageType = messageType;
     // redacted here for the same reason: an exception text can quote a URL or a piece of the payload
     this.exception = ExchangeUtils.maskExceptionText(exception);
-    this.timeStamp = "%d".formatted(System.currentTimeMillis());
+    this.timeStamp = Long.toString(time);
     this.timeTaken = timeTaken;
   }
 

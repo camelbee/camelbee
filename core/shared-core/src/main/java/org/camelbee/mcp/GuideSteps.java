@@ -42,11 +42,14 @@ record GuideSteps(List<JsonObject> steps, List<String> leftOut) {
   static final String STEPS = "steps";
   static final String DESIGN_TEXT = "designText";
   static final String MESSAGE_ID = "messageId";
+  static final String CODE = "code";
+  static final String CODE_TITLE = "codeTitle";
 
   private static final String DESIGN_DOCUMENT = "designDocument";
   private static final int MAX_TEXT = 2000;
   private static final int MAX_DESIGN_TEXT = 4000;
   private static final int MAX_BODY = 2000;
+  private static final int MAX_CODE = 6000;
 
   /** How the agent has to send a step; what the text is for differs. */
   static Arguments schema(String textDescription) {
@@ -85,6 +88,11 @@ record GuideSteps(List<JsonObject> steps, List<String> leftOut) {
       }
       putText(step, DESIGN_DOCUMENT, SHORT_TEXT, read);
       putText(step, DESIGN_TEXT, MAX_DESIGN_TEXT, read);
+      if (Arguments.text(step, CODE) != null) {
+        UiTools.checkCodeEnabled(debugger);
+        putText(step, CODE, MAX_CODE, read);
+        putText(step, CODE_TITLE, SHORT_TEXT, read);
+      }
       final Long messageId = Arguments.number(step, MESSAGE_ID);
       if (messageId != null) {
         read.put("message", describe(FlowTools.byId(debugger, messageId)));
